@@ -21,6 +21,8 @@ Alla belopp anges i svenska kronor (SEK).
 | U3 | Utan inloggning kan man lista auktioner, se enskilda auktioner och se budhistorik. |
 | U4 | En användare kan vara **admin**. Admin-egenskapen kan inte sättas via API:et; den sätts direkt i databasen eller via testdata. |
 | U5 | Admin får avbryta en pågående eller ej påbörjad auktion (se S5). I övrigt har admin samma rättigheter som andra användare. |
+| U6 | En användare ska kunna logga ut med `DELETE /api/auth/login`. Sessionen avslutas och svaret är 204 No Content. Efter utloggning svarar `GET /api/auth/login` med 401 Unauthorized, och åtgärder som kräver inloggning nekas med 401. Om man redan är utloggad ger det också 204, oavsett hur många gånger man loggar ut. |
+| U7 | Användaren ska kunna se en lista med "Mina bud". Det är bara användaren själv som får se sina bud. Pågående, avbrutna och avslutade visas. Utan inloggning nekas anropet med 401 Unauthorized. Auktionen visas en gång med användarens högsta bud. För varje auktion visas om användaren leder (pågående), har vunnit (avslutad) eller inte vann. En avbruten auktion har ingen vinnare (V4). Listan sorteras efter användarens senaste bud på auktionen. Senaste budet visas överst. |
 
 [BESLUT] Uppgiften säger "användarnamn". Räcker e-post som användarnamn, eller ska ett separat användarnamn finnas?
 
@@ -96,6 +98,12 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | Två bud med samma belopp samtidigt | Det första som sparas godkänns, det andra avvisas | B10 |
 | Admin avbryter auktion med bud | Status avbruten, ingen vinnare, buden finns kvar | S5, V4 |
 | Vanlig användare försöker avbryta | Nekas | U5 |
+| Utloggning två gånger i rad | Lyckas med 204 båda gångerna | U6 |
+| Bud efter utloggning | Nekas med 401 | U6, B1 |
+| Mina bud utan inloggning | Nekas med 401 | U7 |
+| Flera bud på samma auktion | Auktionen visas en gång med högsta budet | U7 |
+| Hade högsta bud på avbruten auktion | Visas, men inte som vunnen | U7, V4 |
+
 
 ## 8. Statuskoder
 
