@@ -17,26 +17,46 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON simple_auctions.* TO 'auctionuser'@'%';
 
 Anpassa host om MySQL körs i exempelvis Docker.
 
-4. Konfigurera lokal anslutning från projektmappen:
+4. Konfigurera lokal anslutning och starta API:et från repots rotmapp:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=byt-till-eget-losenord;"
-dotnet run
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=byt-till-eget-losenord;" --project src/SimpleAuctions
+dotnet run --project src/SimpleAuctions
 ```
 
 API:et kör på `http://localhost:5000` med den medföljande utvecklingsprofilen. Konfiguration kan också ges med miljövariabeln `ConnectionStrings__AuctionDatabase`. Inga riktiga anslutningsuppgifter ska checkas in.
+
+I Rider eller Visual Studio öppnar du `SimpleAuctions.slnx`.
+
+## Köra testerna
+
+Från repots rotmapp:
+
+```bash
+dotnet test
+```
+
+`global.json` låser .NET SDK till version 10, så att alla och CI bygger med samma version.
 
 ## Struktur
 
 | Del | Ansvar |
 | --- | --- |
-| `Program.cs` | Konfiguration, DI, session och registrering av endpoints |
-| `Models/` | User, Auction och Bid som records |
-| `DTOs/` | Data in till API:et och användarsvar utan lösenordshash |
-| `Endpoints/` | HTTP, session, grundvalidering och svar |
-| `Repositories/` | Parameteriserad SQL och mappning från MySQL |
-| `Rules/BidRules.cs` | Budregler som kan testas utan databas |
+| `SimpleAuctions.slnx` | Solution med API-projektet och testprojekten |
+| `src/SimpleAuctions/` | API-projektet |
+| `src/SimpleAuctions/Program.cs` | Konfiguration, DI, session och registrering av endpoints |
+| `src/SimpleAuctions/Models/` | User, Auction och Bid som records |
+| `src/SimpleAuctions/DTOs/` | Data in till API:et och användarsvar utan lösenordshash |
+| `src/SimpleAuctions/Endpoints/` | HTTP, session, grundvalidering och svar |
+| `src/SimpleAuctions/Repositories/` | Parameteriserad SQL och mappning från MySQL |
+| `src/SimpleAuctions/Rules/BidRules.cs` | Budregler som kan testas utan databas |
+| `tests/SimpleAuctions.UnitTests/` | Enhetstester av regler och validering, med testdubblar |
+| `tests/SimpleAuctions.IntegrationTests/` | Integrationstester mot en separat testdatabas |
+| `tests/SimpleAuctions.ApiTests/` | Automatiserade API-tester av anrop, statuskoder och åtkomst |
 | `Database/script.sql` | Databas och tre tabeller |
+| `docs/` | Auktionsregler och övrig projektdokumentation |
+
+Testprojekten ligger utanför `src/SimpleAuctions/`, eftersom API-projektet tar med alla `.cs`-filer i sina undermappar. Manuell och utforskande API-testning görs med Postman.
 
 En budläggning går från endpoint till BidRepository, som kontrollerar att auktionen finns, anropar `BidRules.Validate(amount)` och sparar budet. Budreglerna är avsiktligt ofullständiga: studenterna ska undersöka och vidareutveckla dem.
 
