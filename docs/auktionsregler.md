@@ -1,0 +1,128 @@
+# Auktionsregler
+
+> **Status: UTKAST.** Gruppen har inte beslutat om de här reglerna än. Punkter markerade med **[BESLUT]** behöver diskuteras och bestämmas innan de implementeras. När en regel ändras ska tester och övrig dokumentation uppdateras i samma ändring.
+
+Varje regel har ett id (t.ex. `B3`). Använd id:t i testnamn, testmanus och commits, så att det går att följa en regel från dokument till test och kod.
+
+## 1. Auktionsmodell
+
+Tjänsten använder **engelsk auktion (stigande)**. Budgivarna höjer öppet, alla kan se budhistoriken och högsta giltiga bud när sluttiden passeras vinner. Det finns inga dolda bud, inget köp nu-pris och ingen förlängning av sluttiden.
+
+**Produkter:** [BESLUT] Vad säljs i tjänsten? Exempel: begagnade musikinstrument. Valet styr vilka kategorier som finns (se A6).
+
+Alla belopp anges i svenska kronor (SEK).
+
+## 2. Användare och behörighet
+
+| Id | Regel |
+| --- | --- |
+| U1 | Alla kan registrera sig med e-post och lösenord. E-postadressen måste vara unik. |
+| U2 | Alla inloggade användare får skapa auktioner och lägga bud. |
+| U3 | Utan inloggning kan man lista auktioner, se enskilda auktioner och se budhistorik. |
+| U4 | En användare kan vara **admin**. Admin-egenskapen kan inte sättas via API:et; den sätts direkt i databasen eller via testdata. |
+| U5 | Admin får avbryta en pågående eller ej påbörjad auktion (se S5). I övrigt har admin samma rättigheter som andra användare. |
+
+[BESLUT] Uppgiften säger "användarnamn". Räcker e-post som användarnamn, eller ska ett separat användarnamn finnas?
+
+## 3. Skapa auktion
+
+| Id | Regel |
+| --- | --- |
+| A1 | Namn är obligatoriskt, 1–200 tecken efter att inledande och avslutande blanksteg tagits bort. |
+| A2 | Beskrivning är obligatorisk, högst 2000 tecken. [BESLUT] obligatorisk eller frivillig? |
+| A3 | Startpris är obligatoriskt, större än 0, högst 10 000 000 kr och med högst två decimaler. |
+| A4 | Starttid är frivillig. Utelämnad starttid betyder att auktionen startar direkt. En angiven starttid får inte ligga i det förflutna. |
+| A5 | Sluttid är obligatorisk och måste vara senare än starttiden. Auktionen ska pågå minst 1 timme och högst 30 dagar. [BESLUT] gränserna |
+| A6 | Auktionen tillhör exakt en kategori ur en fast lista. [BESLUT] vilka kategorier? |
+| A7 | Säljaren är den inloggade användaren och tas från sessionen, aldrig från request body. |
+| A8 | Alla tider skickas i ISO 8601 med `Z` eller explicit offset och lagras i UTC. |
+| A9 | En auktion kan inte ändras eller raderas av säljaren efter att den skapats. |
+
+## 4. Auktionens status
+
+Status lagras inte. Den räknas ut från tiderna och från om auktionen har avbrutits.
+
+| Id | Status | Villkor |
+| --- | --- | --- |
+| S1 | Ej påbörjad | nu < starttid |
+| S2 | Pågående | starttid ≤ nu < sluttid |
+| S3 | Avslutad | nu ≥ sluttid |
+| S4 | Exakt vid sluttiden räknas auktionen som **avslutad**. Ett bud med servertid lika med sluttiden avvisas. | |
+| S5 | Avbruten | admin har avbrutit auktionen. Avbruten gäller före alla andra statusar och kan inte ångras. |
+
+Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud kommer i tid.
+
+## 5. Bud
+
+| Id | Regel |
+| --- | --- |
+| B1 | Man måste vara inloggad för att lägga bud. |
+| B2 | Bud kan bara läggas på en **pågående** auktion. Bud på ej påbörjad, avslutad eller avbruten auktion avvisas. |
+| B3 | Säljaren får inte buda på sin egen auktion. |
+| B4 | Beloppet ska vara större än 0, högst 10 000 000 kr och ha högst två decimaler. |
+| B5 | **Första budet** måste vara minst lika med startpriset. |
+| B6 | **Följande bud** måste vara minst *högsta bud + minsta höjning*. |
+| B7 | Minsta höjning är 10 kr. [BESLUT] fast belopp, procent eller trappsteg efter prisnivå? |
+| B8 | En budgivare som redan har högsta budet får höja sitt eget bud. [BESLUT] tillåta eller neka? |
+| B9 | Bud kan inte ändras eller dras tillbaka. |
+| B10 | Två samtidiga bud prövas ett i taget mot det aktuella högsta budet. Det bud som sparas först gäller. Det andra prövas mot det nya högsta budet och avvisas om det inte når upp till B6. |
+
+## 6. Vinnare och slutpris
+
+| Id | Regel |
+| --- | --- |
+| V1 | Vinnaren är den som har högsta giltiga bud när auktionen är avslutad. |
+| V2 | Slutpriset är vinnarens bud. |
+| V3 | Utan bud har auktionen ingen vinnare och inget slutpris. |
+| V4 | En avbruten auktion har ingen vinnare, även om den har bud. Buden finns kvar i historiken. |
+| V5 | Under pågående auktion visas aktuellt pris (högsta budet), men ingen vinnare. |
+
+## 7. Gränsfall
+
+| Fall | Förväntat resultat | Regel |
+| --- | --- | --- |
+| Inga bud när auktionen avslutas | Ingen vinnare, inget slutpris | V3 |
+| Ett enda bud (≥ startpris) | Den budgivaren vinner till sitt eget bud | V1, V2 |
+| Första bud exakt lika med startpris | Godkänt | B5 |
+| Första bud 0,01 kr under startpris | Avvisas | B5 |
+| Bud exakt högsta bud + minsta höjning | Godkänt | B6 |
+| Bud lika med nuvarande högsta bud | Avvisas, så två lika bud kan inte uppstå | B6 |
+| Bud 0, negativt eller med tre decimaler | Avvisas | B4 |
+| Bud över 10 000 000 kr | Avvisas med 400, inte ett serverfel | B4 |
+| Bud 1 ms före sluttiden | Godkänt | S2 |
+| Bud exakt vid eller efter sluttiden | Avvisas | S4, B2 |
+| Bud på ej påbörjad auktion | Avvisas | B2 |
+| Säljaren budar på egen auktion | Avvisas | B3 |
+| Två bud med samma belopp samtidigt | Det första som sparas godkänns, det andra avvisas | B10 |
+| Admin avbryter auktion med bud | Status avbruten, ingen vinnare, buden finns kvar | S5, V4 |
+| Vanlig användare försöker avbryta | Nekas | U5 |
+
+## 8. Statuskoder
+
+| Situation | Statuskod |
+| --- | --- |
+| Ogiltiga indata (belopp, namn, tider) | 400 Bad Request |
+| Inte inloggad | 401 Unauthorized |
+| Inloggad men saknar behörighet (säljare budar, icke-admin avbryter) | 403 Forbidden |
+| Auktionen finns inte | 404 Not Found |
+| Budet är för lågt eller auktionen är inte pågående | [BESLUT] 400 eller 409 Conflict |
+
+## 9. Nuläge i koden jämfört med reglerna
+
+Observationer från en genomläsning av startkoden den 2026-11-30. De är **inte** verifierade med tester än. Bekräfta dem genom utforskande testning och dokumentera resultatet.
+
+| Regel | Så verkar koden fungera idag | Var |
+| --- | --- | --- |
+| B2 | Bud tas emot även efter sluttiden. Koden kontrollerar bara att auktionen finns. | `Repositories/BidRepository.cs`, `Create` |
+| B3 | Säljaren kan buda på sin egen auktion. | `Repositories/BidRepository.cs`, `Create` |
+| B4 | Endast antalet decimaler kontrolleras. 0 och negativa belopp verkar godkännas. | `Rules/BidRules.cs` |
+| B4 | Kolumnen `amount` är `DECIMAL(12,2)`. Ett för stort belopp leder troligen till ett databasfel (500) i stället för 400. | `Database/script.sql` |
+| B5, B6 | Ingen kontroll mot startpris eller tidigare bud. Ett lägre bud än det nuvarande godkänns. | `Rules/BidRules.cs` |
+| B10 | Kontroll och insättning sker inte i en transaktion. När B6 implementeras kan två samtidiga bud båda godkännas. | `Repositories/BidRepository.cs` |
+| S4 | Stämmer: auktionen räknas som avslutad när `nu >= sluttid`. | `Endpoints/AuctionEndpoints.cs` |
+| V1 | Vid lika belopp vinner budet med lägst id, alltså det tidigaste. Med regel B6 ska lika bud inte kunna uppstå. | `Repositories/BidRepository.cs`, `GetByAuction` |
+| A2–A6, S1, S5, U4 | Beskrivning, startpris, starttid, kategori, avbrytande och admin-roll saknas. | — |
+
+## 10. Utanför omfattningen
+
+Betalning, leverans, ändring och radering av auktioner, ändring av konto och lösenord, återställning av lösenord, notifieringar samt andra auktionstyper.
