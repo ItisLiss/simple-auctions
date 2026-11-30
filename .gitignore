@@ -58,3 +58,15 @@ nunit-*.xml
 
 # JetBrains Rider
 .idea/
+
+# Lokala IDE- och användarinställningar
+.vs/
+*.user
+*.suo
+*.DotSettings.user
+appsettings.*.local.json
+
+# Cookiefiler från manuell API-testning (curl, Postman m.fl.)
+cookies.txt
+*.cookies
+cookie-jar*
