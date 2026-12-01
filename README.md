@@ -15,7 +15,7 @@ CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'byt-till-eget-losenord';
 GRANT SELECT, INSERT, UPDATE, DELETE ON simple_auctions.* TO 'auctionuser'@'%';
 ```
 
-Anpassa host om MySQL körs i exempelvis Docker.
+Anpassa host om MySQL körs i exempelvis Docker eller Laragon.
 
 4. Konfigurera lokal anslutning och starta API:et från repots rotmapp:
 
@@ -24,7 +24,7 @@ dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Po
 dotnet run --project src/SimpleAuctions
 ```
 
-API:et kör på `http://localhost:5000` med den medföljande utvecklingsprofilen. Konfiguration kan också ges med miljövariabeln `ConnectionStrings__AuctionDatabase`. Inga riktiga anslutningsuppgifter ska checkas in.
+API:et kör på `http://localhost:5050` med den medföljande utvecklingsprofilen. Vi använder 5050 i stället för 5000 eftersom macOS AirPlay-mottagare upptar port 5000 och då svarar med 403 i stället för API:et. Konfiguration kan också ges med miljövariabeln `ConnectionStrings__AuctionDatabase`. Inga riktiga anslutningsuppgifter ska checkas in.
 
 I Rider eller Visual Studio öppnar du `SimpleAuctions.slnx`.
 
