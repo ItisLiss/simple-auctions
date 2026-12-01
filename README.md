@@ -38,6 +38,18 @@ dotnet test
 
 `global.json` låser .NET SDK till version 10, så att alla och CI bygger med samma version.
 
+## Manuell testning med curl
+
+Spara alltid cookiefiler i mappen `cookies/`. Mappen ignoreras av git, så inloggningssessioner hamnar aldrig i repot. En cookiefil som sparas av någon annanstans skyddas inte.
+
+```bash
+mkdir cookies
+curl -c cookies/seller.txt -H "Content-Type: application/json" -d '{"email":"seller@example.test","password":"DemoPassword123!"}' http://localhost:5050/api/auth/login
+curl -b cookies/seller.txt http://localhost:5050/api/auth/login
+```
+
+`-c` sparar cookien vid inloggning och `-b` skickar med den i nästa anrop. I Windows PowerShell skriver du `curl.exe` i stället för `curl`.
+
 ## Struktur
 
 | Del | Ansvar |

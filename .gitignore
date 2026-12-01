@@ -70,3 +70,4 @@ appsettings.*.local.json
 cookies.txt
 *.cookies
 cookie-jar*
+cookies/
