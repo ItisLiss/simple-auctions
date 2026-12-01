@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SimpleAuctions.ApiTests;
 
-// Röktest som visar att API:et startar i testvärden. Kräver ingen databas.
+// test som visar att API:et startar i testvärden. Kräver ingen databas.
 public class StartupTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

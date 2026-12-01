@@ -15,7 +15,7 @@ CREATE USER 'auctionuser'@'%' IDENTIFIED BY 'byt-till-eget-losenord';
 GRANT SELECT, INSERT, UPDATE, DELETE ON simple_auctions.* TO 'auctionuser'@'%';
 ```
 
-Anpassa host om MySQL körs i exempelvis Docker.
+Anpassa host om MySQL körs i exempelvis Docker eller Laragon.
 
 4. Konfigurera lokal anslutning och starta API:et från repots rotmapp:
 
@@ -24,7 +24,7 @@ dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Po
 dotnet run --project src/SimpleAuctions
 ```
 
-API:et kör på `http://localhost:5000` med den medföljande utvecklingsprofilen. Konfiguration kan också ges med miljövariabeln `ConnectionStrings__AuctionDatabase`. Inga riktiga anslutningsuppgifter ska checkas in.
+API:et kör på `http://localhost:5050` med den medföljande utvecklingsprofilen. Vi använder 5050 i stället för 5000 eftersom macOS AirPlay-mottagare upptar port 5000 och då svarar med 403 i stället för API:et. Konfiguration kan också ges med miljövariabeln `ConnectionStrings__AuctionDatabase`. Inga riktiga anslutningsuppgifter ska checkas in.
 
 I Rider eller Visual Studio öppnar du `SimpleAuctions.slnx`.
 
@@ -37,6 +37,18 @@ dotnet test
 ```
 
 `global.json` låser .NET SDK till version 10, så att alla och CI bygger med samma version.
+
+## Manuell testning med curl
+
+Spara alltid cookiefiler i mappen `cookies/`. Mappen ignoreras av git, så inloggningssessioner hamnar aldrig i repot. En cookiefil som sparas av någon annanstans skyddas inte.
+
+```bash
+mkdir cookies
+curl -c cookies/seller.txt -H "Content-Type: application/json" -d '{"email":"seller@example.test","password":"DemoPassword123!"}' http://localhost:5050/api/auth/login
+curl -b cookies/seller.txt http://localhost:5050/api/auth/login
+```
+
+`-c` sparar cookien vid inloggning och `-b` skickar med den i nästa anrop. I Windows PowerShell skriver du `curl.exe` i stället för `curl`.
 
 ## Struktur
 
