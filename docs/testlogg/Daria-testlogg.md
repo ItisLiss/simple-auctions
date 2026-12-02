@@ -19,7 +19,7 @@ Utforskande testning av startkoden i Postman, innan något ändrats. Förutsätt
 | D05 | 2026-11-30 | amount = -5 | Manuell | 400 Bad Request (B4) | 201 Created | ❌ Underkänt | Samma orsak som D04 (samma ekvivalensklass: belopp ≤ 0). | Ja |
 | D06 | 2026-11-30 | amount = 10.555 (tre decimaler) | Manuell | 400 Bad Request (B4) | 400, "Amount must have at most two decimal places." | ✅ Godkänt | Den enda budregeln som finns i koden fungerar. | Nej |
 | D07 | 2026-11-30 | amount = 5, lägre än högsta bud (10) | Manuell | 400 Bad Request (B6) | 201 Created | ❌ Underkänt | **Fel i koden.** Ingen jämförelse med tidigare bud. | Ja |
-| D08 | 2026-11-30 | amount = 26, över maxbelopp 25 kr | Manuell | 400 Bad Request (B4) | 201 Created | ❌ Underkänt | **Fel i koden.** Inget maxbelopp finns. Maxbeloppet 25 kr behöver bekräftas av gruppen. | Nej |
+| D08 | 2026-11-30 | amount = 26 | Manuell | 201 Created (B4: 26 kr är ett giltigt belopp, max är 10 000 000 kr) | 201 Created | ✅ Godkänt | **Fel i testet (rättat 2026-12-02).** Först trodde jag att 25 kr var maxbelopp och förväntade mig 400. Men 25 kr är vad auktionerna börjar på, inte max. Enligt B4 är max 10 000 000 kr. | Nej |
 | D09 | 2026-11-30 | Tom body | Manuell | 400 Bad Request | 500 Internal Server Error | ❌ Underkänt | Samma orsak som D01. | Ja |
 | D10 | 2026-11-30 | Bud på auktion 999 som inte finns | Manuell | 404 Not Found | 404 Not Found | ✅ Godkänt | Fungerar. | Delvis |
 | D11 | 2026-11-30 | amount = "abc" (text i stället för tal) | Manuell | 400 Bad Request | 500 Internal Server Error | ❌ Underkänt | Samma orsak som D01: ogiltig JSON kraschar API:et. | Delvis |
