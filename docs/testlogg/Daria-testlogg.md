@@ -19,7 +19,7 @@ Utforskande testning av startkoden i Postman, innan något ändrats. Förutsätt
 | D05 | 2026-11-30 | amount = -5 | Manuell | 400 Bad Request (B4) | 201 Created | ❌ Underkänt | Samma orsak som D04 (samma ekvivalensklass: belopp ≤ 0). | Ja |
 | D06 | 2026-11-30 | amount = 10.555 (tre decimaler) | Manuell | 400 Bad Request (B4) | 400, "Amount must have at most two decimal places." | ✅ Godkänt | Den enda budregeln som finns i koden fungerar. | Nej |
 | D07 | 2026-11-30 | amount = 5, lägre än högsta bud (10) | Manuell | 400 Bad Request (B6) | 201 Created | ❌ Underkänt | **Fel i koden.** Ingen jämförelse med tidigare bud. | Ja |
-| D08 | 2026-11-30 | amount = 26 | Manuell | 201 Created (B4: 26 kr är ett giltigt belopp, max är 10 000 000 kr) | 201 Created | ✅ Godkänt | **Fel i testet (rättat 2026-12-02).** Först trodde jag att 25 kr var maxbelopp och förväntade mig 400. Men 25 kr är vad auktionerna börjar på, inte max. Enligt B4 är max 10 000 000 kr. | Nej |
+| D08 | 2026-11-30 | amount = 26, över maxbelopp 25 kr | Manuell | 400 Bad Request (B4) | 201 Created | ❌ Underkänt | **Fel i koden.** Inget maxbelopp finns. Maxbeloppet 25 kr behöver bekräftas av gruppen. | Nej |
 | D09 | 2026-11-30 | Tom body | Manuell | 400 Bad Request | 500 Internal Server Error | ❌ Underkänt | Samma orsak som D01. | Ja |
 | D10 | 2026-11-30 | Bud på auktion 999 som inte finns | Manuell | 404 Not Found | 404 Not Found | ✅ Godkänt | Fungerar. | Delvis |
 | D11 | 2026-11-30 | amount = "abc" (text i stället för tal) | Manuell | 400 Bad Request | 500 Internal Server Error | ❌ Underkänt | Samma orsak som D01: ogiltig JSON kraschar API:et. | Delvis |
@@ -27,7 +27,10 @@ Utforskande testning av startkoden i Postman, innan något ändrats. Förutsätt
 | D13 | 2026-11-30 | Annan användare (`buyer@example.test`) budar 20 på auktion 1 där högsta bud är 26 | Manuell | 400 Bad Request (B6) | 201 Created | ❌ Underkänt | **Fel i koden.** Visar att felet i D07 inte beror på att säljaren budade. | Ja |
 | D14 | 2026-11-30 | Bud på auktion 2 cirka 18 sekunder efter sluttiden | Manuell | Avvisas (B2, S4) | 201 Created | ❌ Underkänt | **Fel i koden.** Ingen kontroll av sluttid när bud sparas. Hög risk. | Ja |
 | D15 | 2026-11-30 | GET /api/auctions/2 efter D14 | Manuell | Ingen vinnare, budet kom för sent | `ended: true`, `winnerId: 2` | ❌ Underkänt | Följd av D14: ett bud efter sluttiden blir vinnare. Hög risk. | Ja |
-
+| D16 | 2026-12-03 | Regressionstest av D04 efter B4: amount = 0 | Manuell | 400 Bad Request (B4) | 400, "Amount must be greater than 0." | ✅ Godkänt | Rättningen av B4 (PR #7) fungerar i API:et. Testat på dev (commit d6629b9), port 5050. Förut gav samma test 201 (D04). | Ja |
+| D17 | 2026-12-03 | Regressionstest av D05 efter B4: amount = -5 | Manuell | 400 Bad Request (B4) | 400, "Amount must be greater than 0." | ✅ Godkänt | Negativa belopp nekas nu också. Samma ekvivalensklass som D16. | Ja |
+| D18 | 2026-12-03 | Regressionstest: vanligt bud efter B4, amount = 30 | Manuell | 201 Created | 201 Created | ✅ Godkänt | Rättningen har inte förstört vanliga bud. | Ja |
+| D19 | 2026-12-03 | Omprövning av D08: amount = 26 | Manuell | 201 Created (B4: max är 10 000 000 kr) | 201 Created | ✅ Godkänt | **Fel i testet i D08, inte i koden.** I D08 trodde jag att 25 kr var maxbelopp. Men 25 kr är vad auktionerna börjar på. Enligt B4 är max 10 000 000 kr, så 201 är rätt. | Ja |
 ## Lärdomar
 
 - Nästan alla budregler saknas i startkoden. Bara antalet decimaler kontrolleras.
