@@ -31,11 +31,22 @@ Utforskande testning av startkoden i Postman, innan något ändrats. Förutsätt
 | D17 | 2026-12-03 | Regressionstest av D05 efter B4: amount = -5 | Manuell | 400 Bad Request (B4) | 400, "Amount must be greater than 0." | ✅ Godkänt | Negativa belopp nekas nu också. Samma ekvivalensklass som D16. | Ja |
 | D18 | 2026-12-03 | Regressionstest: vanligt bud efter B4, amount = 30 | Manuell | 201 Created | 201 Created | ✅ Godkänt | Rättningen har inte förstört vanliga bud. | Ja |
 | D19 | 2026-12-03 | Omprövning av D08: amount = 26 | Manuell | 201 Created (B4: max är 10 000 000 kr) | 201 Created | ✅ Godkänt | **Fel i testet i D08, inte i koden.** I D08 trodde jag att 25 kr var maxbelopp. Men 25 kr är vad auktionerna börjar på. Enligt B4 är max 10 000 000 kr, så 201 är rätt. | Ja |
+| D20 | 2026-12-03 | GET ny auktion 4 utan bud medan den pågår | Manuell | `ended: false`, `currentPrice: null`, `winnerId: null` (V5) | Samma | ✅ Godkänt | Status och pris visas rätt innan första budet. Ny auktion för att gammal testdata inte ska störa. | Ja |
+| D21 | 2026-12-03 | `buyer@example.test` budar 30 på auktion 4 | Manuell | 201 Created | 201 Created | ✅ Godkänt | Första budet på auktionen. | Ja |
+| D22 | 2026-12-03 | Samma köpare, som redan leder med 30, budar 45 | Manuell | Avvisas (B8, gruppen bestämde "Nej") | 201 Created | ❌ Underkänt | **Fel i koden.** Ingen kontroll av vem som har högsta budet. | Ja |
+| D23 | 2026-12-03 | `buyer2@example.test` budar exakt högsta bud + 10 kr (45 → 55) | Manuell | 201 Created (B6, B7) | 201 Created | ✅ Godkänt | Gränsvärde: exakt minsta höjning ska godkännas. Men det säger inget om att B6 finns, eftersom alla bud godkänns (se D24). | Ja |
+| D24 | 2026-12-03 | `buyer@example.test` budar 64.99 när högsta bud är 55 (minst 65 krävs) | Manuell | Avvisas (B6, B7) | 201 Created | ❌ Underkänt | **Fel i koden.** Gränsvärde 0,01 kr under minsta höjning. Ingen kontroll av minsta höjning. | Ja |
+| D25 | 2026-12-03 | `buyer2@example.test` budar 64.99, lika med högsta bud | Manuell | Avvisas (B6) | 201 Created | ❌ Underkänt | **Fel i koden.** Två lika bud finns nu på auktionen (id 14 och 15). Det tidigaste (id 14) visas först och räknas som högsta. | Ja |
+| D26 | 2026-12-03 | GET auktion 4 efter D21–D25 | Manuell | `ended: false`, `currentPrice` = högsta bud, `winnerId: null` (V5) | `ended: false`, `currentPrice: 64.99`, `winnerId: null` | ✅ Godkänt | Status visas rätt under pågående auktion. | Ja |
+| D27 | 2026-12-03 | `DELETE /api/auctions/4/bids` | Manuell | Går inte att ta bort bud (B9) | 405 Method Not Allowed | ✅ Godkänt | Det finns ingen endpoint för att ta bort bud. | Ja |
+| D28 | 2026-12-03 | Utloggad (`DELETE /api/auth/login` gav 204), sedan GET auktion 4 | Manuell | 200, buden syns utan inloggning (U3) | 200, alla 5 bud syns | ✅ Godkänt | Utloggningen gav också 204 som i U6. | Ja |
+| D29 | 2026-12-03 | GET avslutad auktion 5 utan bud | Manuell | `ended: true`, `currentPrice: null`, `winnerId: null` (V3) | Samma | ✅ Godkänt | Auktion utan bud får ingen vinnare. | Ja |
+| D30 | 2026-12-03 | Skapa auktion med sluttid lika med "nu" | Manuell | 400 Bad Request | 400, "Name (1–200 characters) and a future endTime are required." | ✅ Godkänt | Upptäcktes av misstag när jag räknade fel på tiden. Gäller auktioner (Lisettes del), inte bud. | Nej |
 
 ## Lärdomar
 
 - Nästan alla budregler saknas i startkoden. Bara antalet decimaler kontrolleras.
 - Det allvarligaste felet är att man kan buda efter sluttiden och ändå vinna (D14, D15).
 - Fel JSON eller tom body ger 500 i stället för 400 i hela API:et (D01, D09, D11).
-- - D02, D07, D13 och D14 blir underlag för mina enhetstester med TDD. D04 och D05 är redan rättade (B4, D16–D17).
+- D02, D07, D13 och D14 blir underlag för mina enhetstester med TDD. D04 och D05 är redan rättade (B4, D16–D17).
 - Ett test kan också vara fel. I D08 utgick jag från fel regel. Därför ska förväntat resultat alltid komma från auktionsreglerna.
