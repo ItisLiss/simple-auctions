@@ -31,9 +31,11 @@ Utforskande testning av startkoden i Postman, innan något ändrats. Förutsätt
 | D17 | 2026-12-03 | Regressionstest av D05 efter B4: amount = -5 | Manuell | 400 Bad Request (B4) | 400, "Amount must be greater than 0." | ✅ Godkänt | Negativa belopp nekas nu också. Samma ekvivalensklass som D16. | Ja |
 | D18 | 2026-12-03 | Regressionstest: vanligt bud efter B4, amount = 30 | Manuell | 201 Created | 201 Created | ✅ Godkänt | Rättningen har inte förstört vanliga bud. | Ja |
 | D19 | 2026-12-03 | Omprövning av D08: amount = 26 | Manuell | 201 Created (B4: max är 10 000 000 kr) | 201 Created | ✅ Godkänt | **Fel i testet i D08, inte i koden.** I D08 trodde jag att 25 kr var maxbelopp. Men 25 kr är vad auktionerna börjar på. Enligt B4 är max 10 000 000 kr, så 201 är rätt. | Ja |
+
 ## Lärdomar
 
 - Nästan alla budregler saknas i startkoden. Bara antalet decimaler kontrolleras.
 - Det allvarligaste felet är att man kan buda efter sluttiden och ändå vinna (D14, D15).
 - Fel JSON eller tom body ger 500 i stället för 400 i hela API:et (D01, D09, D11).
-- D02, D04, D05, D07, D08, D13 och D14 blir underlag för mina enhetstester med TDD.
+- - D02, D07, D13 och D14 blir underlag för mina enhetstester med TDD. D04 och D05 är redan rättade (B4, D16–D17).
+- Ett test kan också vara fel. I D08 utgick jag från fel regel. Därför ska förväntat resultat alltid komma från auktionsreglerna.
