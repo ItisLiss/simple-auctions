@@ -10,9 +10,30 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: simple_auctions
+          MYSQL_USER: auctionuser
+          MYSQL_PASSWORD: kurslosenord
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
     steps:
       - name: Hämta koden
         uses: actions/checkout@v4
+
+      - name: Skapa databastabeller
+        run: mysql -h 127.0.0.1 -u root -proot < Database/script.sql
+
+      - name: Visa tabeller i databasen
+        run: mysql -h 127.0.0.1 -u root -proot -e "SHOW TABLES;" simple_auctions
 
       - name: Installera .NET
         uses: actions/setup-dotnet@v4
@@ -21,4 +42,3 @@ jobs:
 
       - name: Bygg och kör tester
         run: dotnet test
-        
