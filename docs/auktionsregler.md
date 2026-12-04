@@ -22,7 +22,7 @@ Alla belopp anges i svenska kronor (SEK).
 | U4 | En användare kan vara **admin**. Admin-egenskapen kan inte sättas via API:et; den sätts direkt i databasen eller via testdata. |
 | U5 | Admin får avbryta en pågående eller ej påbörjad auktion (se S5). I övrigt har admin samma rättigheter som andra användare. |
 | U6 | En användare ska kunna logga ut med `DELETE /api/auth/login`. Sessionen avslutas och svaret är 204 No Content. Efter utloggning svarar `GET /api/auth/login` med 401 Unauthorized, och åtgärder som kräver inloggning nekas med 401. Om man redan är utloggad ger det också 204, oavsett hur många gånger man loggar ut. |
-| U7 | Användaren ska kunna se en lista med "Mina bud". Det är bara användaren själv som får se sina bud. Pågående, avbrutna och avslutade visas. Utan inloggning nekas anropet med 401 Unauthorized. Auktionen visas en gång med användarens högsta bud. För varje auktion visas om användaren leder (pågående), har vunnit (avslutad) eller inte vann. En avbruten auktion har ingen vinnare (V4). Listan sorteras efter användarens senaste bud på auktionen. Senaste budet visas överst. |
+| U7 | Användaren ska kunna se en lista med "Mina bud". Det är bara användaren själv som får se sina bud. Pågående, avbrutna och avslutade visas. Utan inloggning nekas anropet med 401 Unauthorized. Auktionen visas en gång med användarens högsta bud. För varje auktion visas om användaren leder (pågående), har vunnit (avslutad) eller inte vann. En avbruten auktion har ingen vinnare (V4). Listan sorteras efter användarens senaste bud på auktionen. Senaste budet visas överst. Anropet är `GET /api/users/me/bids` |
 
 [BESLUT] Uppgiften säger "användarnamn". Räcker e-post som användarnamn, eller ska ett separat användarnamn finnas?
 
