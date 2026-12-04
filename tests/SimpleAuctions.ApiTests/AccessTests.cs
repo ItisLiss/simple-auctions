@@ -13,13 +13,10 @@ public class AccessTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Bid_when_not_logged_in_returns_401()
     {
-        // Arrange: påhittad anslutningssträng, så att BidRepository kan skapas även i CI.
-        // Endpointen svarar 401 innan databasen används.
-        var client = factory
-        .WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:AuctionDatabase", "Server=fake;Database=fake"))
-        .CreateClient();
+        // Arrange: ny klient utan sessionscookie
+        var client = CreateClientWithFakeDatabase();
 
-        // Act: ny klient utan sessionscookie försöker lägga ett bud
+        // Act: försöker lägga ett bud
         var response = await client.PostAsJsonAsync("/api/auctions/1/bids", new { amount = 100 });
 
         // Assert
@@ -30,16 +27,20 @@ public class AccessTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Create_auction_when_not_logged_in_returns_401()
     {
-        // Arrange: påhittad anslutningssträng, så att AuctionRepository kan skapas även i CI.
-        // Endpointen svarar 401 innan databasen används.
-        var client = factory
-        .WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:AuctionDatabase", "Server=fake;Database=fake"))
-        .CreateClient();
+        // Arrange: ny klient utan sessionscookie
+        var client = CreateClientWithFakeDatabase();
 
-        // Act: ny klient utan sessionscookie försöker skapa en auktion med giltig data
+        // Act: försöker skapa en auktion med giltig data
         var response = await client.PostAsJsonAsync("/api/auctions", new { name = "Borttappat paraply", endTime = DateTimeOffset.UtcNow.AddDays(7) });
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
+
+    // Hjälpmetod: skapar en klient med påhittad anslutningssträng, så att repositories kan skapas även i CI.
+    // Anslutningen används aldrig, eftersom endpointerna svarar 401 innan databasen anropas.
+    private HttpClient CreateClientWithFakeDatabase() =>
+        factory
+            .WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:AuctionDatabase", "Server=fake;Database=fake"))
+            .CreateClient();
 }
