@@ -36,7 +36,7 @@ public static class AuthEndpoints
         {
             context.Session.Clear();
             context.Response.Cookies.Delete("SimpleAuctions.Session");
-            return Results.NoContent();
+            return Results.Ok();
         });
     }
 }
