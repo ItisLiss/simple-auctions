@@ -29,6 +29,12 @@ jobs:
       - name: Hämta koden
         uses: actions/checkout@v4
 
+      - name: Skapa databastabeller
+        run: mysql -h 127.0.0.1 -u root -proot < Database/script.sql
+
+      - name: Visa tabeller i databasen
+        run: mysql -h 127.0.0.1 -u root -proot -e "SHOW TABLES;" simple_auctions
+
       - name: Installera .NET
         uses: actions/setup-dotnet@v4
         with:
