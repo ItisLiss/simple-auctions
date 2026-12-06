@@ -27,7 +27,7 @@ jobs:
           --health-retries=5
     steps:
       - name: Hämta koden
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Skapa databastabeller
         run: mysql -h 127.0.0.1 -u root -proot < Database/script.sql
@@ -36,7 +36,7 @@ jobs:
         run: mysql -h 127.0.0.1 -u root -proot -e "SHOW TABLES;" simple_auctions
 
       - name: Installera .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
