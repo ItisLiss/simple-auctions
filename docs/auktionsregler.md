@@ -1,6 +1,6 @@
 # Auktionsregler
 
-> **Status: UTKAST.** Gruppen har inte beslutat om de här reglerna än. Punkter markerade med **[BESLUT]** behöver diskuteras och bestämmas innan de implementeras. När en regel ändras ska tester och övrig dokumentation uppdateras i samma ändring.
+> **Status: Beslutad av gruppen.** Gruppen ansvarar gemensamt för reglerna. En ändring diskuteras i gruppen innan den görs. När en regel ändras ska tester och övrig dokumentation uppdateras i samma ändring.
 
 Varje regel har ett id (t.ex. `B3`). Använd id:t i testnamn, testmanus och commits, så att det går att följa en regel från dokument till test och kod.
 
@@ -8,34 +8,35 @@ Varje regel har ett id (t.ex. `B3`). Använd id:t i testnamn, testmanus och comm
 
 Tjänsten använder **engelsk auktion (stigande)**. Budgivarna höjer öppet, alla kan se budhistoriken och högsta giltiga bud när sluttiden passeras vinner. Det finns inga dolda bud, inget köp nu-pris och ingen förlängning av sluttiden.
 
-**Produkter:** [BESLUT] Vad säljs i tjänsten? Exempel: begagnade musikinstrument. Valet styr vilka kategorier som finns (se A6).
+**Produkter:** Hittegods från kollektivtrafiken. Valet styr vilka kategorier som finns (se A6).
 
 Alla belopp anges i svenska kronor (SEK).
+
+**Språk:** Databasen (tabeller, kolumner och data som kategorinamn) och felmeddelanden från API:et är på engelska. Det som visas i konsolen och terminalen är på svenska.
 
 ## 2. Användare och behörighet
 
 | Id | Regel |
 | --- | --- |
-| U1 | Alla kan registrera sig med e-post och lösenord. E-postadressen måste vara unik. |
+| U1 | Alla kan registrera sig med e-post, användarnamn och lösenord. E-postadressen och användarnamnet måste vara unika. |
 | U2 | Alla inloggade användare får skapa auktioner och lägga bud. |
 | U3 | Utan inloggning kan man lista auktioner, se enskilda auktioner och se budhistorik. |
 | U4 | En användare kan vara **admin**. Admin-egenskapen kan inte sättas via API:et; den sätts direkt i databasen eller via testdata. |
-| U5 | Admin får avbryta en pågående eller ej påbörjad auktion (se S5). I övrigt har admin samma rättigheter som andra användare. |
+| U5 | Admin får avbryta en pågående eller ej påbörjad auktion (se S5). I övrigt har admin samma rättigheter som andra användare. Anropet är `POST /api/auctions/{id}/cancel`. Lyckat avbrytande ger 204 No Content. Utan inloggning nekas anropet med 401 Unauthorized och för en användare som inte är admin med 403 Forbidden. Finns inte auktionen blir svaret 404 Not Found. Är auktionen redan avslutad eller avbruten blir svaret 409 Conflict med ett meddelande. |
 | U6 | En användare ska kunna logga ut med `DELETE /api/auth/login`. Sessionen avslutas och svaret är 204 No Content. Efter utloggning svarar `GET /api/auth/login` med 401 Unauthorized, och åtgärder som kräver inloggning nekas med 401. Om man redan är utloggad ger det också 204, oavsett hur många gånger man loggar ut. |
 | U7 | Användaren ska kunna se en lista med "Mina bud". Det är bara användaren själv som får se sina bud. Pågående, avbrutna och avslutade visas. Utan inloggning nekas anropet med 401 Unauthorized. Auktionen visas en gång med användarens högsta bud. För varje auktion visas om användaren leder (pågående), har vunnit (avslutad) eller inte vann. En avbruten auktion har ingen vinnare (V4). Listan sorteras efter användarens senaste bud på auktionen. Senaste budet visas överst. Anropet är `GET /api/users/me/bids` |
-
-[BESLUT] Uppgiften säger "användarnamn". Räcker e-post som användarnamn, eller ska ett separat användarnamn finnas?
+| U8 | Användarnamnet ska vara minst 4 och högst 50 tecken långt. Det får innehålla bokstäver, siffror och andra tecken. |
 
 ## 3. Skapa auktion
 
 | Id | Regel |
 | --- | --- |
 | A1 | Namn är obligatoriskt, 1–200 tecken efter att inledande och avslutande blanksteg tagits bort. |
-| A2 | Beskrivning är obligatorisk, högst 2000 tecken. [BESLUT] obligatorisk eller frivillig? |
-| A3 | Startpris är obligatoriskt, större än 0, högst 10 000 000 kr och med högst två decimaler. |
-| A4 | Starttid är frivillig. Utelämnad starttid betyder att auktionen startar direkt. En angiven starttid får inte ligga i det förflutna. |
-| A5 | Sluttid är obligatorisk och måste vara senare än starttiden. Auktionen ska pågå minst 1 timme och högst 30 dagar. [BESLUT] gränserna |
-| A6 | Auktionen tillhör exakt en kategori ur en fast lista. [BESLUT] vilka kategorier? |
+| A2 | Beskrivning är obligatorisk, högst 2000 tecken. |
+| A3 | Startpris är obligatoriskt, minst 25 kr, högst 10 000 000 kr och med högst två decimaler. |
+| A4 | Starttid är frivillig. Utelämnad starttid betyder att auktionen startar direkt, och starttiden sparas då som tidpunkten när auktionen skapades. En angiven starttid får inte ligga i det förflutna. |
+| A5 | Sluttid är obligatorisk och måste vara senare än starttiden. Auktionen ska pågå minst 1 timme och högst 30 dagar. |
+| A6 | Auktionen tillhör exakt en kategori ur en fast lista: Clothing (kläder), Accessories (accessoarer), Furniture (möbler), Electronics (elektronik) och Other (övrigt). |
 | A7 | Säljaren är den inloggade användaren och tas från sessionen, aldrig från request body. |
 | A8 | Alla tider skickas i ISO 8601 med `Z` eller explicit offset och lagras i UTC. |
 | A9 | En auktion kan inte ändras eller raderas av säljaren efter att den skapats. |
@@ -64,8 +65,8 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | B4 | Beloppet ska vara större än 0, högst 10 000 000 kr och ha högst två decimaler. |
 | B5 | **Första budet** måste vara minst lika med startpriset. |
 | B6 | **Följande bud** måste vara minst *högsta bud + minsta höjning*. |
-| B7 | Minsta höjning är 10 kr. [BESLUT] fast belopp, procent eller trappsteg efter prisnivå? |
-| B8 | En budgivare som redan har högsta budet får höja sitt eget bud. [BESLUT] tillåta eller neka? |
+| B7 | Minsta höjning är ett fast belopp på 10 kr. |
+| B8 | En budgivare som redan har högsta budet får inte höja sitt eget bud. Budet avvisas. |
 | B9 | Bud kan inte ändras eller dras tillbaka. |
 | B10 | Två samtidiga bud prövas ett i taget mot det aktuella högsta budet. Det bud som sparas först gäller. Det andra prövas mot det nya högsta budet och avvisas om det inte når upp till B6. |
 
@@ -83,6 +84,9 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 
 | Fall | Förväntat resultat | Regel |
 | --- | --- | --- |
+| Startpris 24,99 kr | Avvisas | A3 |
+| Startpris exakt 25 kr | Godkänt | A3 |
+| Budgivaren med högsta budet budar igen | Avvisas | B8 |
 | Inga bud när auktionen avslutas | Ingen vinnare, inget slutpris | V3 |
 | Ett enda bud (≥ startpris) | Den budgivaren vinner till sitt eget bud | V1, V2 |
 | Första bud exakt lika med startpris | Godkänt | B5 |
@@ -97,7 +101,10 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | Säljaren budar på egen auktion | Avvisas | B3 |
 | Två bud med samma belopp samtidigt | Det första som sparas godkänns, det andra avvisas | B10 |
 | Admin avbryter auktion med bud | Status avbruten, ingen vinnare, buden finns kvar | S5, V4 |
-| Vanlig användare försöker avbryta | Nekas | U5 |
+| Vanlig användare försöker avbryta | Nekas med 403 | U5 |
+| Admin avbryter en redan avslutad eller avbruten auktion | Nekas med 409 och ett meddelande | U5 |
+| Användarnamn med 3 tecken | Avvisas | U8 |
+| Användarnamn med exakt 4 respektive 50 tecken | Godkänt | U8 |
 | Utloggning två gånger i rad | Lyckas med 204 båda gångerna | U6 |
 | Bud efter utloggning | Nekas med 401 | U6, B1 |
 | Mina bud utan inloggning | Nekas med 401 | U7 |
@@ -109,11 +116,11 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 
 | Situation | Statuskod |
 | --- | --- |
-| Ogiltiga indata (belopp, namn, tider) | 400 Bad Request |
+| Ogiltiga indata: felaktigt belopp (0, negativt, fler än två decimaler eller över 10 000 000 kr), namn, tider | 400 Bad Request |
 | Inte inloggad | 401 Unauthorized |
 | Inloggad men saknar behörighet (säljare budar, icke-admin avbryter) | 403 Forbidden |
 | Auktionen finns inte | 404 Not Found |
-| Budet är för lågt eller auktionen är inte pågående | [BESLUT] 400 eller 409 Conflict |
+| Budet är för lågt (under startpriset eller under högsta bud + minsta höjning) eller auktionen är inte pågående | 409 Conflict |
 
 ## 9. Nuläge i koden jämfört med reglerna
 
