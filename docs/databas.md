@@ -1,6 +1,6 @@
 # Sätta upp databasen
 
-Så här uppdaterar du din lokala databas när schemat i `Database/script.sql` ändras, och så här sätter du upp testdatabasen `simple_auctions_test` för manuella tester i Postman.
+Så här uppdaterar du din lokala databas när schemat i `Database/script.sql` ändras, fyller den med testdata från `Database/seed.sql` och sätter upp testdatabasen `simple_auctions_test` för manuella tester i Postman.
 
 Anvisningarna fungerar med valfri SQL-klient (DataGrip, Rider, MySQL Workbench) eller med `mysql` i terminalen. Kör alltid som **root** (eller ett annat konto som får skapa databaser).
 
@@ -52,7 +52,54 @@ Med en egen testdatabas påverkar Postman-testerna inte utvecklingsdatabasen, oc
    ```
    Det här behövs bara första gången testdatabasen skapas.
 
-## 3. Starta API:et mot testdatabasen
+## 3. Fyll databasen med testdata (`Database/seed.sql`)
+
+Kör seed efter `script.sql`, mot en **tom** databas. Filen har ingen `USE`-rad, så välj databasen först:
+
+```sql
+USE simple_auctions_test;
+```
+
+Kör sedan hela `Database/seed.sql`. I terminalen: `mysql -u root simple_auctions_test < Database/seed.sql`.
+
+Kontrollera:
+```sql
+SELECT COUNT(*) FROM categories;  -- 5
+SELECT COUNT(*) FROM users;       -- 4
+SELECT COUNT(*) FROM auctions;    -- 7
+SELECT COUNT(*) FROM bids;        -- 9
+```
+
+**Testanvändare** (alla har lösenordet `DemoPassword123!`):
+
+| Id | E-post | Användarnamn | Roll |
+| --- | --- | --- | --- |
+| 1 | `seller@example.test` | `seller` | Säljare för alla auktioner |
+| 2 | `buyer@example.test` | `buyer` | Köpare |
+| 3 | `buyer2@example.test` | `buyer2` | Köpare |
+| 4 | `admin@example.test` | `admin` | Admin (`is_admin = TRUE`) |
+
+**Auktioner:**
+
+| Id | Namn | Status | Bud | Användbar för |
+| --- | --- | --- | --- | --- |
+| 1 | Jacket | Pågående | buyer 100, buyer2 110, buyer 120 | Mina bud: buyer leder, flera bud på samma auktion |
+| 2 | Headphones | Ej påbörjad | – | Bud på ej påbörjad auktion (B2) |
+| 3 | Urn | Avslutad | buyer 50, buyer2 60, buyer 70 | buyer vann (V1, V2) |
+| 4 | Christmas tree | Avslutad | buyer 25, buyer2 35 | Startpris och första bud exakt 25 kr, buyer vann inte |
+| 5 | Watch | Avbruten | buyer 300 | Ingen vinnare trots bud (V4) |
+| 6 | Deck chair | Avslutad | – | Ingen vinnare utan bud (V3) |
+| 7 | Book | Pågående | – | Första budet mot startpriset (B5) |
+
+Tiderna är relativa till när seed körs (`UTC_TIMESTAMP(6)`), så statusen stämmer alltid. Kör om seed (efter att databasen släppts och skapats om) om du vill nollställa testdatan.
+
+**Nya testanvändare:** lösenord kan inte skrivas i klartext i SQL, eftersom API:et jämför mot en hash. Skapa hashen med:
+```
+dotnet run Database/hash-password.cs -- "lösenord"
+```
+och klistra in den i `seed.sql`.
+
+## 4. Starta API:et mot testdatabasen
 
 Stoppa först API:et om det redan körs (Rider, Visual Studio eller en annan terminal). Annars är porten upptagen och bygget misslyckas.
 
@@ -83,3 +130,7 @@ Vänta på `Now listening on: http://localhost:5050`. Kör sedan en registrering
 | 500 i Postman och `Access denied for user 'auctionuser'... to database 'simple_auctions_test'` i terminalen | `auctionuser` saknar behörighet till testdatabasen | Kör GRANT (avsnitt 2, steg 4) |
 | `The file is locked by: "SimpleAuctions (…)"` vid `dotnet run` | En annan instans av API:et körs redan | Stoppa den andra instansen |
 | 500 vid registrering eller när en auktion skapas | Koden skriver ännu inte till de nya obligatoriska kolumnerna | Förväntat tills koden är uppdaterad |
+| `Duplicate entry '1' for key '...PRIMARY'` när seed körs | Seed har redan körts i databasen | Släpp databasen, kör `script.sql` och sedan `seed.sql` |
+| `No database selected` när seed körs | `seed.sql` har ingen `USE`-rad | Kör `USE simple_auctions_test;` (eller välj databasen i SQL-klienten) först |
+| 401 vid inloggning med en användare som fanns förut | Användaren försvann när databasen släpptes | Logga in med en seed-användare, t.ex. `seller@example.test` |
+| Tider en timme fel | `NOW()` ger serverns lokala tid, men tiderna lagras i UTC | Använd `UTC_TIMESTAMP(6)` i SQL |
