@@ -9,6 +9,36 @@ namespace SimpleAuctions.ApiTests;
 public class AccessTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
+
+    // Karaktäriseringstest: hämta inloggad användare utan inloggning ska nekas med 401 (U6).
+    // Automatiserad version av K05 steg 4.
+    [Fact]
+    public async Task U6_Get_current_user_when_not_logged_in_returns_401()
+    {
+        // Arrange: ny klient utan sessionscookie
+        var client = CreateClientWithFakeDatabase();
+
+        // Act: försöker hämta inloggad användare
+        var response = await client.GetAsync("/api/auth/login");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // Karaktäriseringstest: hämta en användare utan inloggning ska nekas med 401.
+    [Fact]
+    public async Task Get_user_when_not_logged_in_returns_401()
+    {
+        // Arrange: ny klient utan sessionscookie
+        var client = CreateClientWithFakeDatabase();
+
+        // Act: försöker hämta användare 1
+        var response = await client.GetAsync("/api/users/1");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     // Karaktäriseringstest: bud utan inloggning ska nekas med 401.
     [Fact]
     public async Task Bid_when_not_logged_in_returns_401()
