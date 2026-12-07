@@ -80,6 +80,18 @@ public class AccessTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // TDD: avbryta auktion utan inloggning ska nekas med 401 (U5).
+    [Fact]
+    public async Task U5_Cancel_auction_when_not_logged_in_returns_401()
+    {
+        // Arrange: ny klient utan sessionscookie
+        var client = CreateClientWithFakeDatabase();
+        // Act: försöker avbryta auktion 1
+        var response = await client.PostAsync("/api/auctions/1/cancel", null);
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     // Hjälpmetod: skapar en klient med påhittad anslutningssträng, så att repositories kan skapas även i CI.
     // Anslutningen används aldrig, eftersom endpointerna svarar 401 innan databasen anropas.
     private HttpClient CreateClientWithFakeDatabase() =>
