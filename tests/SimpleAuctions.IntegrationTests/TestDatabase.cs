@@ -30,6 +30,13 @@ public static class TestDatabase
         await seed.ExecuteNonQueryAsync();
     }
 
+    // Stoppar återställningen om databasen inte är en testdatabas (namnet slutar på _test).
+    // I CI är databasen en engångscontainer som slängs efter körningen, så där är det alltid tillåtet.
+    public static void EnsureSafeToReset(string connectionString, bool isCi)
+    {
+        // Inte byggd än (TDD, röd).
+    }
+
     // Går uppåt från mappen där testerna körs (bin/Debug/...) tills Database/seed.sql hittas,
     // så att testdatan bara finns på ett ställe.
     private static string FindSeedFile()
