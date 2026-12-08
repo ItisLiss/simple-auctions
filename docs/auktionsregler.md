@@ -67,7 +67,7 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | B5 | **Första budet** måste vara minst lika med startpriset. |
 | B6 | **Följande bud** måste vara minst *högsta bud + minsta höjning*. |
 | B7 | Minsta höjning är ett fast belopp på 10 kr. |
-| B8 | En budgivare som redan har högsta budet får inte höja sitt eget bud. Budet avvisas. |
+| B8 | En budgivare som redan har högsta budet får inte höja sitt eget bud. Budet avvisas med 409 Conflict och meddelandet "You already have the highest bid. You can't bid again until someone else has outbid you." |
 | B9 | Bud kan inte ändras eller dras tillbaka. |
 | B10 | Två samtidiga bud prövas ett i taget mot det aktuella högsta budet. Det bud som sparas först gäller. Det andra prövas mot det nya högsta budet och avvisas om det inte når upp till B6. |
 
@@ -87,7 +87,7 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | --- | --- | --- |
 | Startpris 24,99 kr | Avvisas | A3 |
 | Startpris exakt 25 kr | Godkänt | A3 |
-| Budgivaren med högsta budet budar igen | Avvisas | B8 |
+| Budgivaren med högsta budet budar igen | Avvisas med 409 och meddelande | B8 |
 | Inga bud när auktionen avslutas | Ingen vinnare, inget slutpris | V3 |
 | Ett enda bud (≥ startpris) | Den budgivaren vinner till sitt eget bud | V1, V2 |
 | Första bud exakt lika med startpris | Godkänt | B5 |
@@ -130,7 +130,7 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | Inte inloggad | 401 Unauthorized |
 | Inloggad men saknar behörighet (säljare budar, icke-admin avbryter) | 403 Forbidden |
 | Auktionen finns inte | 404 Not Found |
-| Budet är för lågt (under startpriset eller under högsta bud + minsta höjning) eller auktionen är inte pågående | 409 Conflict |
+| Budet är för lågt (under startpriset eller under högsta bud + minsta höjning), budgivaren leder redan (B8) eller auktionen är inte pågående | 409 Conflict |
 
 ## 9. Nuläge i koden jämfört med reglerna
 
