@@ -8,7 +8,10 @@ public class TestDatabaseTests
     [Fact]
     public async Task Reset_removes_extra_data_and_restores_seed()
     {
-        // Arrange: lägg in en auktion utöver seed, så att testet kan bli rött om Reset inte gör något
+        // Arrange: återställ först, så att skyddet körs innan testet skriver något i databasen
+        await TestDatabase.Reset();
+
+        // Lägg in en auktion utöver seed, så att testet kan bli rött om Reset inte gör något
         await using var connection = new MySqlConnection(TestDatabase.ConnectionString);
         await connection.OpenAsync();
         await using (var insert = new MySqlCommand(
