@@ -25,7 +25,8 @@ Alla belopp anges i svenska kronor (SEK).
 | U5 | Admin får avbryta en pågående eller ej påbörjad auktion (se S5). I övrigt har admin samma rättigheter som andra användare. Anropet är `POST /api/auctions/{id}/cancel`. Lyckat avbrytande ger 204 No Content. Utan inloggning nekas anropet med 401 Unauthorized och för en användare som inte är admin med 403 Forbidden. Finns inte auktionen blir svaret 404 Not Found. Är auktionen redan avslutad eller avbruten blir svaret 409 Conflict med ett meddelande. |
 | U6 | En användare ska kunna logga ut med `DELETE /api/auth/login`. Sessionen avslutas och svaret är 204 No Content. Efter utloggning svarar `GET /api/auth/login` med 401 Unauthorized, och åtgärder som kräver inloggning nekas med 401. Om man redan är utloggad ger det också 204, oavsett hur många gånger man loggar ut. |
 | U7 | Användaren ska kunna se en lista med "Mina bud". Det är bara användaren själv som får se sina bud. Pågående, avbrutna och avslutade visas. Utan inloggning nekas anropet med 401 Unauthorized. Auktionen visas en gång med användarens högsta bud. För varje auktion visas om användaren leder (pågående), har vunnit (avslutad) eller inte vann. En avbruten auktion har ingen vinnare (V4). Listan sorteras efter användarens senaste bud på auktionen. Senaste budet visas överst. Anropet är `GET /api/users/me/bids` |
-| U8 | Användarnamnet ska vara minst 4 och högst 50 tecken långt. Det får innehålla bokstäver, siffror och andra tecken. |
+| U8 | Användarnamnet ska vara minst 4 och högst 50 tecken långt efter att inledande och avslutande blanksteg tagits bort. Det får bara innehålla bokstäver (a–z, inklusive å, ä och ö), siffror, understreck (`_`), bindestreck (`-`) och punkt (`.`). Mellanslag inuti, `@` och andra tecken är inte tillåtna, så att ett användarnamn aldrig kan förväxlas med en e-postadress vid inloggning (U9). Stora och små bokstäver räknas som samma användarnamn (`Kim` och `kim` är samma), på samma sätt som för e-post. |
+| U9 | Inloggning sker med lösenord tillsammans med antingen e-post eller användarnamn. |
 
 ## 3. Skapa auktion
 
@@ -105,6 +106,15 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | Admin avbryter en redan avslutad eller avbruten auktion | Nekas med 409 och ett meddelande | U5 |
 | Användarnamn med 3 tecken | Avvisas | U8 |
 | Användarnamn med exakt 4 respektive 50 tecken | Godkänt | U8 |
+| Registrera `Kim` när `kim` redan finns | Avvisas, samma användarnamn | U1, U8 |
+| Användarnamn `" anna "` med blanksteg runt | Sparas som `anna` | U8 |
+| Användarnamn med 3 tecken plus blanksteg runt (`" kim "`) | Avvisas, blankstegen räknas inte | U8 |
+| Användarnamn med `_`, `-`, `.` eller å/ä/ö, t.ex. `anna-maria.ö_1` | Godkänt | U8 |
+| Användarnamn med `@`, t.ex. `kim@home` | Avvisas | U8 |
+| Användarnamn med mellanslag inuti, t.ex. `kim larsson` | Avvisas | U8 |
+| Användarnamn med andra tecken, t.ex. `kim!` eller en emoji | Avvisas | U8 |
+| Inloggning med användarnamn och rätt lösenord | Godkänt | U9 |
+| Inloggning med e-post och rätt lösenord | Godkänt | U9 |
 | Utloggning två gånger i rad | Lyckas med 204 båda gångerna | U6 |
 | Bud efter utloggning | Nekas med 401 | U6, B1 |
 | Mina bud utan inloggning | Nekas med 401 | U7 |
