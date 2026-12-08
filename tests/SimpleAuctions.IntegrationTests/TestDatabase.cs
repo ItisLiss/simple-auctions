@@ -1,3 +1,5 @@
+using MySqlConnector;
+
 namespace SimpleAuctions.IntegrationTests;
 
 // Återställer testdatabasen till känd testdata (Database/seed.sql) före integrationstesterna.
@@ -10,9 +12,37 @@ public static class TestDatabase
         ?? throw new InvalidOperationException(
             "Sätt miljövariabeln ConnectionStrings__AuctionDatabase till testdatabasen innan integrationstesterna körs. Se docs/databas.md.");
 
-    public static Task Reset()
+    public static async Task Reset()
     {
-        // Inte byggd än (TDD, röd).
-        return Task.CompletedTask;
+        await using var connection = new MySqlConnection(ConnectionString);
+        await connection.OpenAsync();
+
+        // DELETE i stället för TRUNCATE: TRUNCATE kräver behörigheten DROP, som auctionuser inte har.
+        // Ordningen följer de främmande nycklarna: det som pekar på något raderas först.
+        await using (var delete = new MySqlCommand(
+            "DELETE FROM bids; DELETE FROM auctions; DELETE FROM users; DELETE FROM categories;", connection))
+        {
+            await delete.ExecuteNonQueryAsync();
+        }
+
+        // seed.sql anger id:n uttryckligen, så de blir desamma varje gång trots att DELETE inte nollställer AUTO_INCREMENT.
+        await using var seed = new MySqlCommand(await File.ReadAllTextAsync(FindSeedFile()), connection);
+        await seed.ExecuteNonQueryAsync();
+    }
+
+    // Går uppåt från mappen där testerna körs (bin/Debug/...) tills Database/seed.sql hittas,
+    // så att testdatan bara finns på ett ställe.
+    private static string FindSeedFile()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var path = Path.Combine(directory.FullName, "Database", "seed.sql");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new FileNotFoundException("Hittade inte Database/seed.sql i någon mapp ovanför testerna.");
     }
 }
