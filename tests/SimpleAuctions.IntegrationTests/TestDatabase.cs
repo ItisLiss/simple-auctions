@@ -14,6 +14,10 @@ public static class TestDatabase
 
     public static async Task Reset()
     {
+        // GitHub Actions sätter CI=true
+        var isCi = Environment.GetEnvironmentVariable("CI") == "true";
+        EnsureSafeToReset(ConnectionString, isCi);
+
         await using var connection = new MySqlConnection(ConnectionString);
         await connection.OpenAsync();
 
@@ -34,7 +38,17 @@ public static class TestDatabase
     // I CI är databasen en engångscontainer som slängs efter körningen, så där är det alltid tillåtet.
     public static void EnsureSafeToReset(string connectionString, bool isCi)
     {
-        // Inte byggd än (TDD, röd).
+        if (isCi)
+        {
+            return;
+        }
+
+        var database = new MySqlConnectionStringBuilder(connectionString).Database;
+        if (!database.EndsWith("_test", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"Testerna får bara återställa en testdatabas (namnet ska sluta på _test), inte '{database}'. Se docs/databas.md.");
+        }
     }
 
     // Går uppåt från mappen där testerna körs (bin/Debug/...) tills Database/seed.sql hittas,
