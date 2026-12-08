@@ -32,6 +32,9 @@ jobs:
       - name: Skapa databastabeller
         run: mysql -h 127.0.0.1 -u root -proot < Database/script.sql
 
+      - name: Fyll databasen med testdata
+        run: mysql -h 127.0.0.1 -u root -proot simple_auctions < Database/seed.sql
+
       - name: Visa tabeller i databasen
         run: mysql -h 127.0.0.1 -u root -proot -e "SHOW TABLES;" simple_auctions
 
@@ -42,3 +45,5 @@ jobs:
 
       - name: Bygg och kör tester
         run: dotnet test
+        env:
+          ConnectionStrings__AuctionDatabase: Server=127.0.0.1;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=kurslosenord
