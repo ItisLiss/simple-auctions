@@ -48,13 +48,15 @@ public class UserRepository(IConfiguration configuration)
             : null;
     }
 
-    public async Task<User> Create(string email, string passwordHash)
+    public async Task<User> Create(string email, string username, string passwordHash)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "INSERT INTO users (email, password_hash) VALUES (@email, @password);", connection);
+            "INSERT INTO users (email, username, password_hash) VALUES (@email, @username, @password);",
+            connection);
         command.Parameters.AddWithValue("@email", email);
+        command.Parameters.AddWithValue("@username", username);
         command.Parameters.AddWithValue("@password", passwordHash);
         await command.ExecuteNonQueryAsync();
         return new User(checked((int)command.LastInsertedId), email, passwordHash);

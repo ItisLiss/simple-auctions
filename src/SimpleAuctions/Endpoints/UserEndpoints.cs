@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Net.Mail;
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
@@ -15,19 +16,27 @@ public static class UserEndpoints
             IPasswordHasher<User> hasher) =>
         {
             string email = data.Email?.Trim().ToLowerInvariant() ?? "";
+            string username = data.Username?.Trim() ?? "";
             if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email
                 || string.IsNullOrWhiteSpace(data.Password) || data.Password.Length > 128)
                 return Results.BadRequest(new { message = "A valid email and password (1–128 characters) are required." });
+            if (username.Length < 4 || username.Length > 50)
+                return Results.BadRequest(new { message = "Username must be 4–50 characters." });
+            if (!Regex.IsMatch(username, @"^[a-zA-Z0-9åäöÅÄÖ_.\-]+$"))
+                return Results.BadRequest(new { message = "Username may only contain letters, digits, _, - and ." });
             var user = new User(0, email, "");
             string hash = hasher.HashPassword(user, data.Password);
             try
             {
-                user = await repository.Create(email, hash);
+                user = await repository.Create(email, username, hash);
                 return Results.Created($"/api/users/{user.Id}", new UserResponseDto(user.Id, user.Email));
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                return Results.Conflict(new { message = "Email is already registered." });
+                string message = ex.Message.Contains("key 'users.username'")
+                    ? "Username is already taken."
+                    : "Email is already registered.";
+                return Results.Conflict(new { message });
             }
         });
         // Endast egen användare; inga lösenordshashar i API-svaren.
