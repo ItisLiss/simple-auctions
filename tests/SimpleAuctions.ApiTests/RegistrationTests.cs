@@ -75,4 +75,56 @@ public class RegistrationTests(WebApplicationFactory<Program> factory)
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    // Karakteriseringstester: skrivna efter koden, bekräftar kantfallen i auktionsregler.md (U8).
+    [Theory]
+    [InlineData("kim larsson")]
+    [InlineData("kim!")]
+    [InlineData("kim😀kim")]
+    public async Task U8_Register_with_invalid_characters_returns_400(string username)
+    {
+        var client = factory.CreateClient();
+        string id = UniqueId();
+
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username, password = "DemoPassword123!" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+        [Fact]
+    public async Task U8_Register_with_allowed_special_characters_returns_201()
+    {
+        var client = factory.CreateClient();
+        string id = UniqueId();
+
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username = $"anna-maria.ö_{id}", password = "DemoPassword123!" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task U8_Register_with_exactly_4_characters_returns_201()
+    {
+        var client = factory.CreateClient();
+        string id = UniqueId();
+
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username = id[..4], password = "DemoPassword123!" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task U8_Register_with_exactly_50_characters_returns_201()
+    {
+        var client = factory.CreateClient();
+        string id = UniqueId();
+
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username = $"user{id}".PadRight(50, 'a'), password = "DemoPassword123!" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
 }
