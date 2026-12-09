@@ -19,8 +19,8 @@ public static class UserEndpoints
             if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email
                 || string.IsNullOrWhiteSpace(data.Password) || data.Password.Length > 128)
                 return Results.BadRequest(new { message = "A valid email and password (1–128 characters) are required." });
-            if (username.Length < 4)
-                return Results.BadRequest(new { message = "Username must be at least 4 characters." });
+            if (username.Length < 4 || username.Length > 50)
+                return Results.BadRequest(new { message = "Username must be 4–50 characters." });
             var user = new User(0, email, "");
             string hash = hasher.HashPassword(user, data.Password);
             try
