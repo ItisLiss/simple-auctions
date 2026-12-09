@@ -42,4 +42,21 @@ public class RegistrationTests(WebApplicationFactory<Program> factory)
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    // TDD: användarnamn med 51 tecken avvisas (U8).
+    [Fact]
+    public async Task U8_Register_with_too_long_username_returns_400()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        string id = UniqueId();
+        string username = $"user{id}".PadRight(51, 'a');
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username, password = "DemoPassword123!" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
