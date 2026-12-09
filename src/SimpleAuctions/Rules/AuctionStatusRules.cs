@@ -1,0 +1,14 @@
+using SimpleAuctions.Models;
+
+namespace SimpleAuctions.Rules;
+
+public static class AuctionStatusRules
+{
+    public static AuctionStatus GetStatus(DateTimeOffset startTime, DateTimeOffset endTime, DateTimeOffset? cancelledAt, DateTimeOffset now)
+    {
+        if (now < startTime)
+            return AuctionStatus.NotStarted;
+
+        return AuctionStatus.Active;
+    }
+}
