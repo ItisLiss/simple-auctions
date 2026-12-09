@@ -26,4 +26,20 @@ public class RegistrationTests(WebApplicationFactory<Program> factory)
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
+
+    // TDD: användarnamn med 3 tecken avvisas (U8).
+    [Fact]
+    public async Task U8_Register_with_too_short_username_returns_400()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        string id = UniqueId();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username = "abc", password = "DemoPassword123!" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
