@@ -9,6 +9,9 @@ public static class AuctionStatusRules
         if (now < startTime)
             return AuctionStatus.NotStarted;
 
+        if (now >= endTime)
+            return AuctionStatus.Ended;
+
         return AuctionStatus.Active;
     }
 }
