@@ -1,10 +1,10 @@
+using System.Text.RegularExpressions;
 using System.Net.Mail;
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
-using System.Text.RegularExpressions;
 
 namespace SimpleAuctions.Endpoints;
 
