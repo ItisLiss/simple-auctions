@@ -26,4 +26,14 @@ public class AuctionStatusRulesTests
 
         Assert.Equal(AuctionStatus.Ended, status);
     }
+        [Fact]
+    public void S5_Cancelled_auction_is_cancelled_even_if_active()
+    {
+        DateTimeOffset now = Start.AddDays(1);
+        DateTimeOffset cancelledAt = Start.AddHours(2);
+
+        AuctionStatus status = AuctionStatusRules.GetStatus(Start, End, cancelledAt, now);
+
+        Assert.Equal(AuctionStatus.Cancelled, status);
+    }
 }
