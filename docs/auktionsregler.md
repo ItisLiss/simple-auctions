@@ -26,7 +26,7 @@ Alla belopp anges i svenska kronor (SEK).
 | U6 | En användare ska kunna logga ut med `DELETE /api/auth/login`. Sessionen avslutas och svaret är 204 No Content. Efter utloggning svarar `GET /api/auth/login` med 401 Unauthorized, och åtgärder som kräver inloggning nekas med 401. Om man redan är utloggad ger det också 204, oavsett hur många gånger man loggar ut. |
 | U7 | Användaren ska kunna se en lista med "Mina bud". Det är bara användaren själv som får se sina bud. Pågående, avbrutna och avslutade visas. Utan inloggning nekas anropet med 401 Unauthorized. Auktionen visas en gång med användarens högsta bud. För varje auktion visas om användaren leder (pågående), har vunnit (avslutad) eller inte vann. En avbruten auktion har ingen vinnare (V4). Listan sorteras efter användarens senaste bud på auktionen. Senaste budet visas överst. Anropet är `GET /api/users/me/bids` |
 | U8 | Användarnamnet ska vara minst 4 och högst 50 tecken långt efter att inledande och avslutande blanksteg tagits bort. Det får bara innehålla bokstäver (a–z, inklusive å, ä och ö), siffror, understreck (`_`), bindestreck (`-`) och punkt (`.`). Mellanslag inuti, `@` och andra tecken är inte tillåtna, så att ett användarnamn aldrig kan förväxlas med en e-postadress vid inloggning (U9). Stora och små bokstäver räknas som samma användarnamn (`Kim` och `kim` är samma), på samma sätt som för e-post. |
-| U9 | Inloggning sker med lösenord tillsammans med antingen e-post eller användarnamn. |
+| U9 | Inloggning sker med e-post eller användarnamn och rätt lösenord. Anropet är `POST /api/auth/login` med `{ "email", "password" }` eller `{ "username", "password" }`. Saknas både e-post och användarnamn, eller lösenordet, blir svaret 400 Bad Request. Okänd e-post, okänt användarnamn och fel lösenord ger alla 401 Unauthorized med samma svar, så att det inte avslöjas vilka användare som finns. |
 
 ## 3. Skapa auktion
 
@@ -120,6 +120,11 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | Mina bud utan inloggning | Nekas med 401 | U7 |
 | Flera bud på samma auktion | Auktionen visas en gång med högsta budet | U7 |
 | Hade högsta bud på avbruten auktion | Visas, men inte som vunnen | U7, V4 |
+| Inloggning med `Buyer` när användarnamnet är `buyer` | Godkänt, samma användarnamn | U8, U9 |
+| Inloggning med användarnamn med blanksteg runt (`" buyer "`) | Godkänt, blankstegen tas bort | U8, U9 |
+| Inloggning med okänt användarnamn | Nekas med 401 | U9 |
+| Inloggning med rätt användarnamn och fel lösenord | Nekas med 401 | U9 |
+| Inloggning utan e-post och utan användarnamn | Nekas med 400 | U9 |
 
 
 ## 8. Statuskoder
