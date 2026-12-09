@@ -13,10 +13,14 @@ public static class AuthEndpoints
         group.MapPost("", async (LoginDto data, HttpContext context, UserRepository repository,
             IPasswordHasher<User> hasher) =>
         {
-            if (string.IsNullOrWhiteSpace(data.Email) || string.IsNullOrEmpty(data.Password)
-                || data.Email.Length > 254 || data.Password.Length > 128)
-                return Results.BadRequest(new { message = "Email and password are required." });
-            var user = await repository.GetByEmail(data.Email.Trim().ToLowerInvariant());
+            bool hasEmail = !string.IsNullOrWhiteSpace(data.Email);
+            bool hasUsername = !string.IsNullOrWhiteSpace(data.Username);
+            if ((!hasEmail && !hasUsername) || string.IsNullOrEmpty(data.Password)
+                || (hasEmail && data.Email!.Length > 254) || data.Password.Length > 128)
+                return Results.BadRequest(new { message = "A valid email or username and password are required." });
+            var user = hasEmail
+                ? await repository.GetByEmail(data.Email!.Trim().ToLowerInvariant())
+                : await repository.GetByUsername(data.Username!.Trim());
             if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, data.Password)
                 == PasswordVerificationResult.Failed)
                 return Results.Unauthorized();
