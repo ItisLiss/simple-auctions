@@ -33,7 +33,10 @@ public static class UserEndpoints
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                return Results.Conflict(new { message = "Email is already registered." });
+                string message = ex.Message.Contains("key 'users.username'")
+                    ? "Username is already taken."
+                    : "Email is already registered.";
+                return Results.Conflict(new { message });
             }
         });
         // Endast egen användare; inga lösenordshashar i API-svaren.
