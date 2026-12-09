@@ -59,4 +59,20 @@ public class RegistrationTests(WebApplicationFactory<Program> factory)
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    // TDD: användarnamn med @ avvisas, så att det inte kan förväxlas med en e-postadress (U8).
+    [Fact]
+    public async Task U8_Register_with_at_sign_in_username_returns_400()
+    {
+        // Arrange
+        var client = factory.CreateClient();
+        string id = UniqueId();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username = $"kim@{id}", password = "DemoPassword123!" });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
