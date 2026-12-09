@@ -4,6 +4,7 @@ using MySqlConnector;
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using System.Text.RegularExpressions;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -21,6 +22,8 @@ public static class UserEndpoints
                 return Results.BadRequest(new { message = "A valid email and password (1–128 characters) are required." });
             if (username.Length < 4 || username.Length > 50)
                 return Results.BadRequest(new { message = "Username must be 4–50 characters." });
+            if (!Regex.IsMatch(username, @"^[a-zA-Z0-9åäöÅÄÖ_.\-]+$"))
+                return Results.BadRequest(new { message = "Username may only contain letters, digits, _, - and ." });
             var user = new User(0, email, "");
             string hash = hasher.HashPassword(user, data.Password);
             try
