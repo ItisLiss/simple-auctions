@@ -1,6 +1,6 @@
 # Sätta upp databasen
 
-Så här uppdaterar du din lokala databas när schemat i `Database/script.sql` ändras, fyller den med testdata från `Database/seed.sql` och sätter upp testdatabasen `simple_auctions_test` för manuella tester i Postman.
+Så här uppdaterar du din lokala databas när schemat i `Database/script.sql` ändras, fyller den med testdata från `Database/seed.sql` sätter upp testdatabasen `simple_auctions_test` för manuella tester i Postman och kör integrationstesterna mot den.
 
 Anvisningarna fungerar med valfri SQL-klient (DataGrip, Rider, MySQL Workbench) eller med `mysql` i terminalen. Kör alltid som **root** (eller ett annat konto som får skapa databaser).
 
@@ -28,7 +28,7 @@ Skriptet använder `CREATE TABLE IF NOT EXISTS`. Finns tabellen redan hoppar MyS
 
 Behörigheten för `auctionuser` finns kvar efter `DROP DATABASE`, eftersom MySQL sparar den separat. Den behöver inte ges igen.
 
-## 2. Testdatabasen `simple_auctions_test` (för Postman)
+## 2. Testdatabasen `simple_auctions_test` (för Postman och integrationstester)
 
 Med en egen testdatabas påverkar Postman-testerna inte utvecklingsdatabasen, och den kan rensas när som helst.
 
@@ -121,6 +121,29 @@ dotnet run --project src/SimpleAuctions
 
 Vänta på `Now listening on: http://localhost:5050`. Kör sedan en registrering i Postman och kontrollera att användaren hamnar i `simple_auctions_test.users` och inte i `simple_auctions.users`.
 
+## 5. Kör integrationstesterna mot testdatabasen
+
+Integrationstesterna i `tests/SimpleAuctions.IntegrationTests` återställer testdatabasen med `TestDatabase.Reset()` innan de körs. Alla tabeller töms och `Database/seed.sql` läggs in igen, så att testerna alltid börjar från samma data.
+
+- **Det du har lagt in själv i `simple_auctions_test`, till exempel via Postman, försvinner när testerna körs.** Kör testerna först och Postman efteråt, eller räkna med att bara seed-datan finns kvar.
+- **Stoppa API:et först.** `dotnet test` bygger om API-projektet och kan inte skriva över `SimpleAuctions.exe` medan API:et körs.
+- Testerna läser anslutningen **bara** från miljövariabeln `ConnectionStrings__AuctionDatabase`, aldrig från user-secrets. Saknas den stoppas testerna med ett meddelande.
+- Återställningen stoppas om databasens namn inte slutar på `_test`, så att `simple_auctions` aldrig töms av misstag. I CI (`CI=true`) är databasen en engångscontainer och får alltid återställas.
+
+**Windows (PowerShell):**
+```powershell
+$env:ConnectionStrings__AuctionDatabase = "Server=localhost;Port=3306;Database=simple_auctions_test;User ID=auctionuser;Password=kurslosenord"
+dotnet test tests/SimpleAuctions.IntegrationTests
+```
+
+**macOS och Linux (zsh/bash):**
+```bash
+export ConnectionStrings__AuctionDatabase="Server=localhost;Port=3306;Database=simple_auctions_test;User ID=auctionuser;Password=kurslosenord"
+dotnet test tests/SimpleAuctions.IntegrationTests
+```
+
+Efter körningen innehåller `simple_auctions_test` exakt seed-datan: 5 kategorier, 4 användare, 7 auktioner och 9 bud.
+
 ## Felsökning
 
 | Fel | Orsak | Lösning |
@@ -128,7 +151,10 @@ Vänta på `Now listening on: http://localhost:5050`. Kör sedan en registrering
 | Nya kolumner saknas, men inget fel visades | Tabellerna fanns redan och `IF NOT EXISTS` hoppade över dem | Släpp databasen och kör skriptet igen |
 | `You are not allowed to create a user with GRANT` | Fel host i GRANT. MySQL 8 skapar inte användare via GRANT | Kontrollera hosten (avsnitt 2, steg 3) |
 | 500 i Postman och `Access denied for user 'auctionuser'... to database 'simple_auctions_test'` i terminalen | `auctionuser` saknar behörighet till testdatabasen | Kör GRANT (avsnitt 2, steg 4) |
-| `The file is locked by: "SimpleAuctions (…)"` vid `dotnet run` | En annan instans av API:et körs redan | Stoppa den andra instansen |
+| `The file is locked by: "SimpleAuctions (…)"` vid `dotnet run` eller `dotnet test` (MSB3027) | API:et körs redan och låser `SimpleAuctions.exe` | Stoppa API:et (Ctrl+C i terminalen där det startades) |
+| `Sätt miljövariabeln ConnectionStrings__AuctionDatabase …` vid `dotnet test` | Miljövariabeln saknas i terminalfönstret | Sätt den enligt avsnitt 5 |
+| `Testerna får bara återställa en testdatabas …` vid `dotnet test` | Miljövariabeln pekar på `simple_auctions` | Peka den på `simple_auctions_test` (avsnitt 5) |
+| Postman-data i `simple_auctions_test` är borta | Integrationstesterna har återställt databasen till seed | Förväntat. Kör Postman efter testerna (avsnitt 5) |
 | 500 vid registrering eller när en auktion skapas | Koden skriver ännu inte till de nya obligatoriska kolumnerna | Förväntat tills koden är uppdaterad |
 | `Duplicate entry '1' for key '...PRIMARY'` när seed körs | Seed har redan körts i databasen | Släpp databasen, kör `script.sql` och sedan `seed.sql` |
 | `No database selected` när seed körs | `seed.sql` har ingen `USE`-rad | Kör `USE simple_auctions_test;` (eller välj databasen i SQL-klienten) först |

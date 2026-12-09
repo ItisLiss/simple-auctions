@@ -1,0 +1,69 @@
+using MySqlConnector;
+
+namespace SimpleAuctions.IntegrationTests;
+
+// Återställer testdatabasen till känd testdata (Database/seed.sql) före integrationstesterna.
+// Anslutningen läses bara från miljövariabeln, aldrig från user-secrets,
+// så att testerna inte råkar köras mot utvecklingsdatabasen.
+public static class TestDatabase
+{
+    public static string ConnectionString =>
+        Environment.GetEnvironmentVariable("ConnectionStrings__AuctionDatabase")
+        ?? throw new InvalidOperationException(
+            "Sätt miljövariabeln ConnectionStrings__AuctionDatabase till testdatabasen innan integrationstesterna körs. Se docs/databas.md.");
+
+    public static async Task Reset()
+    {
+        // GitHub Actions sätter CI=true
+        var isCi = Environment.GetEnvironmentVariable("CI") == "true";
+        EnsureSafeToReset(ConnectionString, isCi);
+
+        await using var connection = new MySqlConnection(ConnectionString);
+        await connection.OpenAsync();
+
+        // DELETE i stället för TRUNCATE: TRUNCATE kräver behörigheten DROP, som auctionuser inte har.
+        // Ordningen följer de främmande nycklarna: det som pekar på något raderas först.
+        await using (var delete = new MySqlCommand(
+            "DELETE FROM bids; DELETE FROM auctions; DELETE FROM users; DELETE FROM categories;", connection))
+        {
+            await delete.ExecuteNonQueryAsync();
+        }
+
+        // seed.sql anger id:n uttryckligen, så de blir desamma varje gång trots att DELETE inte nollställer AUTO_INCREMENT.
+        await using var seed = new MySqlCommand(await File.ReadAllTextAsync(FindSeedFile()), connection);
+        await seed.ExecuteNonQueryAsync();
+    }
+
+    // Stoppar återställningen om databasen inte är en testdatabas (namnet slutar på _test).
+    // I CI är databasen en engångscontainer som slängs efter körningen, så där är det alltid tillåtet.
+    public static void EnsureSafeToReset(string connectionString, bool isCi)
+    {
+        if (isCi)
+        {
+            return;
+        }
+
+        var database = new MySqlConnectionStringBuilder(connectionString).Database;
+        if (!database.EndsWith("_test", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"Testerna får bara återställa en testdatabas (namnet ska sluta på _test), inte '{database}'. Se docs/databas.md.");
+        }
+    }
+
+    // Går uppåt från mappen där testerna körs (bin/Debug/...) tills Database/seed.sql hittas,
+    // så att testdatan bara finns på ett ställe.
+    private static string FindSeedFile()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var path = Path.Combine(directory.FullName, "Database", "seed.sql");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new FileNotFoundException("Hittade inte Database/seed.sql i någon mapp ovanför testerna.");
+    }
+}
