@@ -149,4 +149,23 @@ public class RegistrationTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
+
+    // Karakteriseringstest: blanksteg runt användarnamnet tas bort innan det sparas (U8).
+    [Fact]
+    public async Task U8_Register_with_spaces_around_username_saves_trimmed()
+    {
+        // Arrange: registrera med blanksteg runt användarnamnet
+        var client = factory.CreateClient();
+        string id = UniqueId();
+        var first = await client.PostAsJsonAsync("/api/users",
+            new { email = $"{id}@example.test", username = $" anna{id} ", password = "DemoPassword123!" });
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+
+        // Act: samma användarnamn utan blanksteg
+        var response = await client.PostAsJsonAsync("/api/users",
+            new { email = $"other{id}@example.test", username = $"anna{id}", password = "DemoPassword123!" });
+
+        // Assert: krockar, alltså sparades det utan blanksteg
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
 }
