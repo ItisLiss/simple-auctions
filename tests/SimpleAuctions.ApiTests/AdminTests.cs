@@ -27,4 +27,21 @@ public class AdminTests(WebApplicationFactory<Program> factory)
         // Assert: 403 - inloggad men saknar behörighet
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    // TDD: admin som avbryter en auktion som inte finns får 404 (U5).
+    [Fact]
+    public async Task U5_Cancel_nonexistent_auction_as_admin_returns_404()
+    {
+        // Arrange: logga in som admin
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = "admin@example.test", password = "DemoPassword123!" });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Act: auktion 999999 finns inte
+        var response = await client.PostAsync("/api/auctions/999999/cancel", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
