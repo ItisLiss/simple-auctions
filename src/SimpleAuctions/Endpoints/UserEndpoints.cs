@@ -15,6 +15,7 @@ public static class UserEndpoints
             IPasswordHasher<User> hasher) =>
         {
             string email = data.Email?.Trim().ToLowerInvariant() ?? "";
+            string username = data.Username?.Trim() ?? "";
             if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email
                 || string.IsNullOrWhiteSpace(data.Password) || data.Password.Length > 128)
                 return Results.BadRequest(new { message = "A valid email and password (1–128 characters) are required." });
@@ -22,7 +23,7 @@ public static class UserEndpoints
             string hash = hasher.HashPassword(user, data.Password);
             try
             {
-                user = await repository.Create(email, hash);
+                user = await repository.Create(email, username, hash);
                 return Results.Created($"/api/users/{user.Id}", new UserResponseDto(user.Id, user.Email));
             }
             catch (MySqlException ex) when (ex.Number == 1062)
