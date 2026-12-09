@@ -42,6 +42,7 @@ Utforskande testning av startkoden i Postman, innan något ändrats. Förutsätt
 | D28 | 2026-12-03 | Utloggad (`DELETE /api/auth/login` gav 204), sedan GET auktion 4 | Manuell | 200, buden syns utan inloggning (U3) | 200, alla 5 bud syns | ✅ Godkänt | Utloggningen gav också 204 som i U6. | Ja |
 | D29 | 2026-12-03 | GET avslutad auktion 5 utan bud | Manuell | `ended: true`, `currentPrice: null`, `winnerId: null` (V3) | Samma | ✅ Godkänt | Auktion utan bud får ingen vinnare. | Ja |
 | D30 | 2026-12-03 | Skapa auktion med sluttid lika med "nu" | Manuell | 400 Bad Request | 400, "Name (1–200 characters) and a future endTime are required." | ✅ Godkänt | Upptäcktes av misstag när jag räknade fel på tiden. Gäller auktioner (Lisettes del), inte bud. | Nej |
+| D31 | 2026-12-09 | TDD av statusregeln S1–S5 (`AuctionStatusRules.GetStatus`): före starttid, exakt vid sluttiden och avbruten auktion | Enhet | Röd först, sedan grön för varje regel | Tre röda commits följda av tre gröna. `dotnet test tests/SimpleAuctions.UnitTests`: failed 0 | ✅ Godkänt | Tiden "nu" skickas in som parameter, så att testet kan använda exakt sluttiden (S4) utan att vänta. Avbruten kontrolleras först, eftersom S5 gäller före alla andra statusar. Integrations- och API-testerna kördes inte här, eftersom min lokala testdatabas inte är uppsatt än (fel i miljön, inte i koden). | Ja |
 
 ## Lärdomar
 
