@@ -17,4 +17,13 @@ public class AuctionStatusRulesTests
 
         Assert.Equal(AuctionStatus.NotStarted, status);
     }
+        [Fact]
+    public void S4_Exactly_at_end_time_is_ended()
+    {
+        DateTimeOffset now = End;
+
+        AuctionStatus status = AuctionStatusRules.GetStatus(Start, End, null, now);
+
+        Assert.Equal(AuctionStatus.Ended, status);
+    }
 }
