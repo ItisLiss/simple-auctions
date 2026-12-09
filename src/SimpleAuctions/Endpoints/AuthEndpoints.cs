@@ -17,7 +17,7 @@ public static class AuthEndpoints
             bool hasUsername = !string.IsNullOrWhiteSpace(data.Username);
             if ((!hasEmail && !hasUsername) || string.IsNullOrEmpty(data.Password)
                 || (hasEmail && data.Email!.Length > 254) || data.Password.Length > 128)
-    return Results.BadRequest(new { message = "A valid email or username and password are required." });
+                return Results.BadRequest(new { message = "A valid email or username and password are required." });
             var user = hasEmail
                 ? await repository.GetByEmail(data.Email!.Trim().ToLowerInvariant())
                 : await repository.GetByUsername(data.Username!.Trim());
