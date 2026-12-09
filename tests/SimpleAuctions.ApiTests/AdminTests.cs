@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -43,5 +44,26 @@ public class AdminTests(WebApplicationFactory<Program> factory)
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // TDD: admin kan inte avbryta en auktion som redan är avslutad (#3) eller avbruten (#5) (U5).
+    [Theory]
+    [InlineData(3)]
+    [InlineData(5)]
+    public async Task U5_Cancel_ended_or_cancelled_auction_returns_409_with_message(int auctionId)
+    {
+        // Arrange: logga in som admin
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = "admin@example.test", password = "DemoPassword123!" });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Act
+        var response = await client.PostAsync($"/api/auctions/{auctionId}/cancel", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("This auction has already ended or been cancelled.", body.GetProperty("message").GetString());
     }
 }
