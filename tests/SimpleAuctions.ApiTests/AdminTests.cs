@@ -4,13 +4,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SimpleAuctions.ApiTests;
 
-// API-tester för admin (U4, U5). Kräver databsen med seed-data (Database/seed.sql)
+// API-tester för admin (U4, U5). Kräver databasen med seed-data (Database/seed.sql)
 public class AdminTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
     // TDD: en användare som inte är admin får inte avbryta en auktion (U4, U5).
     [Fact]
-    public async Task U5_Cancel_auction_as_non_admin_returns_401()
+    public async Task U5_Cancel_auction_as_non_admin_returns_403()
     {
         // Använder den faktiska databasen.
         var client = factory.CreateClient();
