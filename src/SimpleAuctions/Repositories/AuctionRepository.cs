@@ -46,6 +46,20 @@ public class AuctionRepository(IConfiguration configuration)
         return new Auction(checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId);
     }
 
+    // Avbryter auktionen om den inte redan är avslutad eller avbruten (U5, S5).
+    // Returnerar false om ingen rad ändrades.
+    public async Task<bool> Cancel(int id)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("""
+            UPDATE auctions SET cancelled_at = UTC_TIMESTAMP(6)
+            WHERE id = @id AND cancelled_at IS NULL AND end_time > UTC_TIMESTAMP(6);
+            """, connection);
+        command.Parameters.AddWithValue("@id", id);
+        return await command.ExecuteNonQueryAsync() == 1;
+    }
+    
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"), reader.GetString("name"),
         new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc)),
