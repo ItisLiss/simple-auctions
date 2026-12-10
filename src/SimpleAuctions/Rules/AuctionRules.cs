@@ -17,6 +17,10 @@ public static class AuctionRules
         if (startPrice > MaximumStartPrice)
             return "Start price must be at most 10 000 000 SEK.";
 
+        // A3: högst två decimaler, samma kontroll som för bud (BidRules)
+        if (decimal.Round(startPrice, 2) != startPrice)
+            return "Start price must have at most two decimal places.";
+
         return null;
     }
 }
