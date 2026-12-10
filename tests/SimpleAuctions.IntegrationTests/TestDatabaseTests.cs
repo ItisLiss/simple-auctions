@@ -3,6 +3,7 @@ using MySqlConnector;
 namespace SimpleAuctions.IntegrationTests;
 
 // Integrationstester för återställningen av testdatabasen. Kräver testdatabasen med schema (Database/script.sql).
+[Collection(DatabaseCollection.Name)]
 public class TestDatabaseTests
 {
     [Fact]
