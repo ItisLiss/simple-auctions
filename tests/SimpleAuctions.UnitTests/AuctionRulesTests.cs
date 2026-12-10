@@ -37,4 +37,25 @@ public class AuctionRulesTests
 
         Assert.Null(error);
     }
+
+    [Fact]
+    public void A3_Start_price_at_maximum_is_accepted()
+    {
+        decimal startPrice = 10_000_000.00m;
+
+        string? error = AuctionRules.ValidateStartPrice(startPrice);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void A3_Start_price_above_maximum_is_rejected()
+    {
+        // Ett öre över gränsen
+        decimal startPrice = 10_000_000.01m;
+
+        string? error = AuctionRules.ValidateStartPrice(startPrice);
+
+        Assert.NotNull(error);
+    }
 }
