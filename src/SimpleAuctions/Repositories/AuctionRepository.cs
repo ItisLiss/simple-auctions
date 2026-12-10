@@ -38,10 +38,16 @@ public class AuctionRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
-            INSERT INTO auctions (name, end_time, seller_id) VALUES (@name, @end, @seller);
+            INSERT INTO auctions (name, description, start_price, start_time, end_time, seller_id, category_id)
+            VALUES (@name, @description, @startPrice, @start, @end, @seller, @category);
             """, connection);
         command.Parameters.AddWithValue("@name", name);
+        command.Parameters.AddWithValue("@description", description);
+        command.Parameters.AddWithValue("@startPrice", startPrice);
+        // Tiderna lagras i UTC (A8)
+        command.Parameters.AddWithValue("@start", startTime.UtcDateTime);
         command.Parameters.AddWithValue("@end", endTime.UtcDateTime);
+        command.Parameters.AddWithValue("@category", categoryId);
         command.Parameters.AddWithValue("@seller", sellerId);
         await command.ExecuteNonQueryAsync();
         return new Auction(checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId);
