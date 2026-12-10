@@ -58,4 +58,25 @@ public class AuctionRulesTests
 
         Assert.NotNull(error);
     }
+
+    [Fact]
+    public void A3_Start_price_with_two_decimals_is_accepted()
+    {
+        decimal startPrice = 99.99m;
+
+        string? error = AuctionRules.ValidateStartPrice(startPrice);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void A3_Start_price_with_three_decimals_is_rejected()
+    {
+        // En decimal för mycket, inom det tillåtna beloppsintervallet
+        decimal startPrice = 25.001m;
+
+        string? error = AuctionRules.ValidateStartPrice(startPrice);
+
+        Assert.NotNull(error);
+    }
 }
