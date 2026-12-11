@@ -25,4 +25,14 @@ public class WinnerRulesTests
 
         Assert.Null(winnerId);
     }
+        [Fact]
+    public void V2_Final_price_is_winning_bid()
+    {
+        AuctionStatus status = AuctionStatus.Ended;
+        decimal highestBid = 70.00m;
+
+        decimal? finalPrice = WinnerRules.GetFinalPrice(status, highestBid);
+
+        Assert.Equal(70.00m, finalPrice);
+    }
 }
