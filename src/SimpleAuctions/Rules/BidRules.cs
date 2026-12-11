@@ -1,3 +1,4 @@
+using SimpleAuctions.Models;
 namespace SimpleAuctions.Rules;
 
 public static class BidRules
@@ -17,6 +18,14 @@ public static class BidRules
     {
         if (buyerId == sellerId)
             return "The seller cannot bid on their own auction.";
+
+        return null;
+    }
+    
+    public static string? ValidateStatus(AuctionStatus status)
+    {
+        if (status != AuctionStatus.Active)
+            return "Bids can only be placed on an active auction.";
 
         return null;
     }
