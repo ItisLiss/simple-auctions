@@ -35,6 +35,9 @@ public static class BidRules
         if (highestBid is null && amount < startPrice)
             return "The first bid must be at least the start price.";
 
+                    if (highestBid is not null && amount < highestBid + 10)
+            return "The bid must be at least 10 kr higher than the highest bid.";
+
         return null;
     }
 }
