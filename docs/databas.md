@@ -142,7 +142,7 @@ export ConnectionStrings__AuctionDatabase="Server=localhost;Port=3306;Database=s
 dotnet test tests/SimpleAuctions.IntegrationTests
 ```
 
-Efter körningen innehåller `simple_auctions_test` exakt seed-datan: 5 kategorier, 4 användare, 7 auktioner och 9 bud.
+Varje test återställer databasen **innan** det körs, inte efter. Efter körningen innehåller `simple_auctions_test` därför seed-datan (5 kategorier, 4 användare, auktion 1–7 och 9 bud) **plus det som det sist körda testet har lagt in**, till exempel auktionen "Umbrella" med starttid 2030-01-01. Nya rader får id efter de tidigare, eftersom `DELETE` inte nollställer AUTO_INCREMENT.
 
 ## Felsökning
 
