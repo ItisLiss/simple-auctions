@@ -57,4 +57,14 @@ public class BidRulesTests
 
         Assert.NotNull(result);
     }
+        [Fact]
+    public void B8_Leader_cannot_raise_own_bid()
+    {
+        int buyerId = 2;
+        int highestBidderId = 2;
+
+        string? result = BidRules.ValidateLeader(buyerId, highestBidderId);
+
+        Assert.NotNull(result);
+    }
 }
