@@ -12,4 +12,12 @@ public static class BidRules
 
         return null;
     }
+    
+    public static string? ValidateBidder(int buyerId, int sellerId)
+    {
+        if (buyerId == sellerId)
+            return "The seller cannot bid on their own auction.";
+
+        return null;
+    }
 }
