@@ -1,3 +1,4 @@
+using SimpleAuctions.Models;
 using SimpleAuctions.Rules;
 
 namespace SimpleAuctions.UnitTests;
@@ -23,6 +24,15 @@ public class BidRulesTests
         int buyerId = 1;
 
         string? result = BidRules.ValidateBidder(buyerId, sellerId);
+
+        Assert.NotNull(result);
+    }
+        [Fact]
+    public void B2_Bid_on_ended_auction_returns_error()
+    {
+        AuctionStatus status = AuctionStatus.Ended;
+
+        string? result = BidRules.ValidateStatus(status);
 
         Assert.NotNull(result);
     }
