@@ -46,4 +46,15 @@ public class BidRulesTests
 
         Assert.NotNull(result);
     }
+        [Fact]
+    public void B6_Bid_below_highest_bid_plus_10_returns_error()
+    {
+        decimal startPrice = 25.00m;
+        decimal highestBid = 55.00m;
+        decimal amount = 64.99m;
+
+        string? result = BidRules.ValidateAmount(amount, startPrice, highestBid);
+
+        Assert.NotNull(result);
+    }
 }
