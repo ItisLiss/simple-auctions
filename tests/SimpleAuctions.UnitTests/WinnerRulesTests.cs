@@ -15,4 +15,14 @@ public class WinnerRulesTests
 
         Assert.Equal(2, winnerId);
     }
+        [Fact]
+    public void V4_Cancelled_auction_has_no_winner()
+    {
+        AuctionStatus status = AuctionStatus.Cancelled;
+        int highestBidderId = 2;
+
+        int? winnerId = WinnerRules.GetWinnerId(status, highestBidderId);
+
+        Assert.Null(winnerId);
+    }
 }
