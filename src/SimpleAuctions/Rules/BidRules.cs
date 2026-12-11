@@ -29,4 +29,12 @@ public static class BidRules
 
         return null;
     }
+    
+    public static string? ValidateAmount(decimal amount, decimal startPrice, decimal? highestBid)
+    {
+        if (highestBid is null && amount < startPrice)
+            return "The first bid must be at least the start price.";
+
+        return null;
+    }
 }
