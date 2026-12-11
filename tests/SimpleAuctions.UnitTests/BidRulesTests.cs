@@ -36,4 +36,14 @@ public class BidRulesTests
 
         Assert.NotNull(result);
     }
+        [Fact]
+    public void B5_First_bid_below_start_price_returns_error()
+    {
+        decimal startPrice = 25.00m;
+        decimal amount = 24.99m;
+
+        string? result = BidRules.ValidateAmount(amount, startPrice, null);
+
+        Assert.NotNull(result);
+    }
 }
