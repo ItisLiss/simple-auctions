@@ -16,4 +16,14 @@ public class BidRulesTests
         // Assert
         Assert.NotNull(result);
     }
+        [Fact]
+    public void B3_Seller_cannot_bid_on_own_auction()
+    {
+        int sellerId = 1;
+        int buyerId = 1;
+
+        string? result = BidRules.ValidateBidder(buyerId, sellerId);
+
+        Assert.NotNull(result);
+    }
 }
