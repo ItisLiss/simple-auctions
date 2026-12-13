@@ -48,4 +48,43 @@ public class AuctionRepositoryTests
         Assert.Equal(5, reader.GetInt32("category_id"));
         Assert.Equal(1, reader.GetInt32("seller_id"));
     }
+
+    [Fact]
+    public async Task GetById_returns_description_start_price_start_time_and_category()
+    {
+        // Arrange: auktion 1 (Jacket) i seed är pågående, startade för en dag sedan och är inte avbruten
+        await TestDatabase.Reset();
+        var repository = CreateRepository();
+        var now = DateTimeOffset.UtcNow;
+
+        // Act
+        var auction = await repository.GetById(1);
+
+        // Assert
+        Assert.NotNull(auction);
+        Assert.Equal("Black winter jacket, size M. Found on bus 4.", auction.Description);
+        Assert.Equal(100.00m, auction.StartPrice);
+        Assert.Equal(1, auction.CategoryId);
+        Assert.Null(auction.CancelledAt);
+        // Seed sätter starttiden till "nu minus en dag" när Reset körs. En minuts marginal.
+        Assert.InRange(auction.StartTime, now.AddDays(-1).AddMinutes(-1), now.AddDays(-1).AddMinutes(1));
+        Assert.Equal(TimeSpan.Zero, auction.StartTime.Offset);
+    }
+
+    [Fact]
+    public async Task GetById_returns_cancelled_at_for_cancelled_auction()
+    {
+        // Arrange: auktion 5 (Watch) i seed avbröts för en timme sedan (S5)
+        await TestDatabase.Reset();
+        var repository = CreateRepository();
+        var now = DateTimeOffset.UtcNow;
+
+        // Act
+        var auction = await repository.GetById(5);
+
+        // Assert
+        Assert.NotNull(auction);
+        Assert.NotNull(auction.CancelledAt);
+        Assert.InRange(auction.CancelledAt.Value, now.AddHours(-1).AddMinutes(-1), now.AddHours(-1).AddMinutes(1));
+    }
 }

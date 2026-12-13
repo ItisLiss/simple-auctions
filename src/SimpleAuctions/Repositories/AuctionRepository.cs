@@ -50,7 +50,8 @@ public class AuctionRepository(IConfiguration configuration)
         command.Parameters.AddWithValue("@category", categoryId);
         command.Parameters.AddWithValue("@seller", sellerId);
         await command.ExecuteNonQueryAsync();
-        return new Auction(checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId);
+        return new Auction(checked((int)command.LastInsertedId), name, description, startPrice,
+            startTime.ToUniversalTime(), endTime.ToUniversalTime(), null, sellerId, categoryId);
     }
 
     // Avbryter auktionen om den inte redan är avslutad eller avbruten (U5, S5).
@@ -67,8 +68,9 @@ public class AuctionRepository(IConfiguration configuration)
         return await command.ExecuteNonQueryAsync() == 1;
     }
     
+    // De nya fälten läses inte än (TDD, röd).
     private static Auction ReadAuction(MySqlDataReader reader) => new(
-        reader.GetInt32("id"), reader.GetString("name"),
+        reader.GetInt32("id"), reader.GetString("name"), "", 0m, default,
         new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc)),
-        reader.GetInt32("seller_id"));
+        null, reader.GetInt32("seller_id"), 0);
 }
