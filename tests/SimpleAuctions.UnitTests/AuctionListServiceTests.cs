@@ -29,7 +29,8 @@ public class AuctionListServiceTests
     // Sorteringen (F4–F6) är inte byggd än, så testerna jämför id i stigande ordning
     private static async Task<int[]> GetIds(string? status)
     {
-        var auctions = await CreateService().GetAuctions(status);
+        var (auctions, error) = await CreateService().GetAuctions(status);
+        Assert.Null(error); // Ett giltigt värde ska aldrig ge fel
         return auctions.Select(a => a.Id).Order().ToArray();
     }
 
@@ -62,5 +63,18 @@ public class AuctionListServiceTests
         int[] ids = await GetIds(status);
 
         Assert.Equal(new[] { 3 }, ids);
+    }
+
+    [Theory]
+    [InlineData("Sold")]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData("1")]   // Enum.TryParse godtar siffror, "1" skulle annars tyst bli Active
+    [InlineData("99")]  // och "99" ett statusvärde som inte finns
+    public async Task F7_Invalid_status_is_rejected_with_allowed_values(string status)
+    {
+        var (_, error) = await CreateService().GetAuctions(status);
+
+        Assert.Equal("Invalid status. Allowed values: NotStarted, Active, Ended, Cancelled, All.", error);
     }
 }
