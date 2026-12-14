@@ -15,15 +15,8 @@ public static class AuctionEndpoints
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
             var history = await bids.GetByAuction(id);
-            bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
-            var highest = history.FirstOrDefault();
-            return Results.Ok(new
-            {
-                auction.Id, auction.Name, auction.EndTime, auction.SellerId,
-                ended, currentPrice = highest?.Amount,
-                winnerId = ended ? highest?.BuyerId : null,
-                bids = history
-            });
+            // Status, aktuellt pris, vinnare och slutpris räknas ut i AuctionDetailsDto (S1–S5, V1–V5)
+            return Results.Ok(AuctionDetailsDto.From(auction, history, DateTimeOffset.UtcNow));
         });
         group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
         {
