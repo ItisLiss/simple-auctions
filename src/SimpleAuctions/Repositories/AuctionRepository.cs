@@ -55,10 +55,16 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionReader
     }
 
     // A6: kategorierna finns i tabellen categories, som är facit för den fasta listan.
-    public Task<List<int>> GetCategoryIds()
+    public async Task<List<int>> GetCategoryIds()
     {
-        // Tom i det röda steget, så att testet bygger och faller på sin assert
-        return Task.FromResult(new List<int>());
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("SELECT id FROM categories ORDER BY id;", connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var ids = new List<int>();
+        while (await reader.ReadAsync())
+            ids.Add(reader.GetInt32(0));
+        return ids;
     }
 
     public async Task<bool> CategoryExists(int categoryId)

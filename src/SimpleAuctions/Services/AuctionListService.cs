@@ -1,3 +1,4 @@
+using System.Globalization;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
@@ -16,6 +17,17 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
     public async Task<(List<Auction> Auctions, string? Error)> GetAuctions(string? status, string? categoryId = null)
     {
         var auctions = await reader.GetAll();
+
+        // F3: kategorin tas emot som text och kontrolleras mot kategorierna som finns (F7)
+        if (categoryId is not null)
+        {
+            var categoryIds = await reader.GetCategoryIds();
+            // NumberStyles.None: bara siffror, inte "+5", " 5" eller "1.5"
+            if (!int.TryParse(categoryId, NumberStyles.None, CultureInfo.InvariantCulture, out int id)
+                || !categoryIds.Contains(id))
+                return ([], $"Invalid categoryId. Allowed values: {string.Join(", ", categoryIds)}.");
+            auctions = auctions.Where(a => a.CategoryId == id).ToList();
+        }
 
         // F2: All visar alla auktioner oavsett status
         if (string.Equals(status, "All", StringComparison.OrdinalIgnoreCase))
