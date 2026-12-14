@@ -13,7 +13,7 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
         $"Invalid status. Allowed values: {string.Join(", ", Enum.GetNames<AuctionStatus>())}, All.";
 
     // Ger antingen auktionerna eller ett felmeddelande (F7), som endpointen gör om till 400
-    public async Task<(List<Auction> Auctions, string? Error)> GetAuctions(string? status)
+    public async Task<(List<Auction> Auctions, string? Error)> GetAuctions(string? status, string? categoryId = null)
     {
         var auctions = await reader.GetAll();
 

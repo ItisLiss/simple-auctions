@@ -7,4 +7,7 @@ namespace SimpleAuctions.Repositories;
 public interface IAuctionReader
 {
     Task<List<Auction>> GetAll();
+
+    // Kategorierna som finns, för att kontrollera categoryId och ange tillåtna värden (F3, F7)
+    Task<List<int>> GetCategoryIds();
 }

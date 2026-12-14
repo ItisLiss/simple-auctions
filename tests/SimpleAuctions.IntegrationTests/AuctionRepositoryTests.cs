@@ -101,6 +101,16 @@ public class AuctionRepositoryTests
         Assert.True(await repository.CategoryExists(categoryId));
     }
 
+    [Fact]
+    public async Task GetCategoryIds_returns_the_categories_in_seed()
+    {
+        // Kategorierna 1–5 (A6) används för att kontrollera categoryId i listan (F3, F7)
+        await TestDatabase.Reset();
+        var repository = CreateRepository();
+
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, await repository.GetCategoryIds());
+    }
+
     [Theory]
     [InlineData(0)]  // det värde ett utelämnat categoryId får
     [InlineData(6)]  // precis efter sista kategorin
