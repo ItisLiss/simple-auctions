@@ -1,0 +1,194 @@
+using SimpleAuctions.Models;
+using SimpleAuctions.Services;
+using SimpleAuctions.UnitTests.TestDoubles;
+
+namespace SimpleAuctions.UnitTests;
+
+// Enhetstester för att lista, filtrera och sortera auktioner (F1–F3, F5–F7, F4 för endTime och startTime).
+// Testdubblar i stället för databas och klocka, så att testerna styr båda.
+public class AuctionListServiceTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+
+    private static Auction CreateAuction(int id, DateTimeOffset start, DateTimeOffset end, DateTimeOffset? cancelledAt = null, int categoryId = 1) =>
+        new(id, $"Auction {id}", "Description.", 100m, start, end, cancelledAt, SellerId: 1, CategoryId: categoryId);
+
+    // En auktion med varje status, räknat från Now. Kategori 1, utom 3 och 6 som har kategori 5.
+    private static readonly List<Auction> Auctions =
+    [
+        CreateAuction(1, Now.AddDays(1), Now.AddDays(8)),                         // Ej påbörjad
+        CreateAuction(2, Now.AddDays(-1), Now.AddDays(7)),                        // Pågående
+        CreateAuction(3, Now.AddDays(-8), Now.AddDays(-1), categoryId: 5),        // Avslutad
+        CreateAuction(4, Now.AddDays(-2), Now.AddDays(5), Now.AddHours(-1)),      // Avbruten medan den pågick
+        CreateAuction(5, Now.AddDays(-9), Now.AddDays(-2), Now.AddDays(-3)),      // Avbruten, sluttiden har passerat
+        CreateAuction(6, Now.AddHours(-2), Now.AddDays(3), categoryId: 5)         // Pågående, för kategorifiltret
+    ];
+
+    private static AuctionListService CreateService() =>
+        new(new FakeAuctionReader(Auctions), new FixedTimeProvider(Now));
+
+    // Filtertesterna jämför id i stigande ordning, så att de inte beror på sorteringen
+    private static async Task<int[]> GetIds(string? status, string? categoryId = null)
+    {
+        var (auctions, error) = await CreateService().GetAuctions(status, categoryId);
+        Assert.Null(error); // Ett giltigt värde ska aldrig ge fel
+        return auctions.Select(a => a.Id).Order().ToArray();
+    }
+
+    [Fact]
+    public async Task F1_Without_filter_only_active_auctions_are_shown()
+    {
+        int[] ids = await GetIds(null);
+
+        Assert.Equal(new[] { 2, 6 }, ids);
+    }
+
+    [Theory]
+    [InlineData("NotStarted", new[] { 1 })]
+    [InlineData("Active", new[] { 2, 6 })]
+    [InlineData("Ended", new[] { 3 })]          // Inte 5: avbruten går före avslutad (S5)
+    [InlineData("Cancelled", new[] { 4, 5 })]
+    [InlineData("All", new[] { 1, 2, 3, 4, 5, 6 })]
+    public async Task F2_Status_filter_shows_only_that_status(string status, int[] expectedIds)
+    {
+        int[] ids = await GetIds(status);
+
+        Assert.Equal(expectedIds, ids);
+    }
+
+    [Theory]
+    [InlineData("ended")]
+    [InlineData("ENDED")]
+    public async Task F7_Status_filter_is_case_insensitive(string status)
+    {
+        int[] ids = await GetIds(status);
+
+        Assert.Equal(new[] { 3 }, ids);
+    }
+
+    [Theory]
+    [InlineData("Sold")]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData("1")]   // Enum.TryParse godtar siffror, "1" skulle annars tyst bli Active
+    [InlineData("99")]  // och "99" ett statusvärde som inte finns
+    public async Task F7_Invalid_status_is_rejected_with_allowed_values(string status)
+    {
+        var (_, error) = await CreateService().GetAuctions(status);
+
+        Assert.Equal("Invalid status. Allowed values: NotStarted, Active, Ended, Cancelled, All.", error);
+    }
+
+    [Fact]
+    public async Task F3_Category_filter_without_status_shows_active_auctions_in_category()
+    {
+        // F1 gäller fortfarande: bara pågående, så 6 men inte den avslutade 3
+        int[] ids = await GetIds(null, "5");
+
+        Assert.Equal(new[] { 6 }, ids);
+    }
+
+    [Fact]
+    public async Task F3_Category_filter_can_be_combined_with_status()
+    {
+        int[] ids = await GetIds("All", "5");
+
+        Assert.Equal(new[] { 3, 6 }, ids);
+    }
+
+    [Fact]
+    public async Task F3_Known_category_without_auctions_gives_empty_list_without_error()
+    {
+        int[] ids = await GetIds("All", "2");
+
+        Assert.Empty(ids);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData("1.5")]
+    [InlineData("0")]   // Gränsvärde under första kategorin
+    [InlineData("6")]   // Gränsvärde över sista kategorin
+    [InlineData("99")]
+    public async Task F7_Invalid_category_is_rejected_with_allowed_values(string categoryId)
+    {
+        var (_, error) = await CreateService().GetAuctions(null, categoryId);
+
+        Assert.Equal("Invalid categoryId. Allowed values: 1, 2, 3, 4, 5.", error);
+    }
+
+    // Sorteringstesterna jämför ordningen som tjänsten ger. status=All så att alla sex är med.
+    // Sluttider:  5 (-2 d), 3 (-1 d), 6 (+3 d), 4 (+5 d), 2 (+7 d), 1 (+8 d)
+    // Starttider: 5 (-9 d), 3 (-8 d), 4 (-2 d), 2 (-1 d), 6 (-2 h), 1 (+1 d)
+    private static async Task<int[]> GetIdsInOrder(string? status, string? sort, string? order, List<Auction>? auctions = null)
+    {
+        var service = new AuctionListService(new FakeAuctionReader(auctions ?? Auctions), new FixedTimeProvider(Now));
+        var (result, error) = await service.GetAuctions(status, null, sort, order);
+        Assert.Null(error);
+        return result.Select(a => a.Id).ToArray();
+    }
+
+    [Fact]
+    public async Task F4_F5_Without_sort_the_list_is_sorted_on_end_time_ascending()
+    {
+        // Utan filter: de pågående 2 och 6, den som slutar först först
+        int[] ids = await GetIdsInOrder(null, null, null);
+
+        Assert.Equal(new[] { 6, 2 }, ids);
+    }
+
+    [Theory]
+    [InlineData("endTime", null, new[] { 5, 3, 6, 4, 2, 1 })]     // Standard för endTime: stigande
+    [InlineData("endTime", "desc", new[] { 1, 2, 4, 6, 3, 5 })]
+    [InlineData("startTime", null, new[] { 1, 6, 2, 4, 3, 5 })]   // Standard för startTime: fallande, nyast först
+    [InlineData("startTime", "asc", new[] { 5, 3, 4, 2, 6, 1 })]
+    [InlineData("ENDTIME", "DESC", new[] { 1, 2, 4, 6, 3, 5 })]   // F7: skiftlägesokänsligt
+    public async Task F4_F5_Sort_and_order(string sort, string? order, int[] expectedIds)
+    {
+        int[] ids = await GetIdsInOrder("All", sort, order);
+
+        Assert.Equal(expectedIds, ids);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("desc")]
+    public async Task F6_Same_end_time_is_ordered_by_id_ascending(string? order)
+    {
+        // Tre pågående auktioner med samma sluttid, i blandad ordning
+        DateTimeOffset end = Now.AddDays(2);
+        List<Auction> sameEnd =
+        [
+            CreateAuction(3, Now.AddDays(-1), end),
+            CreateAuction(1, Now.AddDays(-1), end),
+            CreateAuction(2, Now.AddDays(-1), end)
+        ];
+
+        int[] ids = await GetIdsInOrder(null, "endTime", order, sameEnd);
+
+        Assert.Equal(new[] { 1, 2, 3 }, ids);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData("name")]
+    public async Task F7_Invalid_sort_is_rejected_with_allowed_values(string sort)
+    {
+        var (_, error) = await CreateService().GetAuctions(null, null, sort, null);
+
+        Assert.Equal("Invalid sort. Allowed values: endTime, startTime, price, bids.", error);
+    }
+
+    [Theory]
+    [InlineData("up")]
+    [InlineData("")]
+    [InlineData("ascending")]
+    public async Task F7_Invalid_order_is_rejected_with_allowed_values(string order)
+    {
+        var (_, error) = await CreateService().GetAuctions(null, null, "endTime", order);
+
+        Assert.Equal("Invalid order. Allowed values: asc, desc.", error);
+    }
+}

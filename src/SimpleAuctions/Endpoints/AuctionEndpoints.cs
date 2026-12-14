@@ -1,6 +1,7 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
+using SimpleAuctions.Services;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -9,7 +10,13 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
+        // F1–F7: filter och sortering tas emot som text, så att ogiltiga värden ger vårt eget 400
+        group.MapGet("", async (string? status, string? categoryId, string? sort, string? order, AuctionListService list) =>
+        {
+            var (auctions, error) = await list.GetAuctions(status, categoryId, sort, order);
+            if (error is not null) return Results.BadRequest(new { message = error });
+            return Results.Ok(auctions);
+        });
         group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
         {
             var auction = await auctions.GetById(id);

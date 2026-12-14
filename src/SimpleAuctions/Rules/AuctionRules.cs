@@ -34,7 +34,7 @@ public static class AuctionRules
 
         // A2: högst 2000 tecken. Exakt 2000 är godkänt.
         if (description.Length > MaximumDescriptionLength)
-            return "Description must be at most 2000 characters.";
+            return $"Description must be at most {MaximumDescriptionLength} characters.";
 
         return null;
     }

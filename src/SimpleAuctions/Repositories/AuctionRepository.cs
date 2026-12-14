@@ -3,7 +3,7 @@ using SimpleAuctions.Models;
 
 namespace SimpleAuctions.Repositories;
 
-public class AuctionRepository(IConfiguration configuration)
+public class AuctionRepository(IConfiguration configuration) : IAuctionReader
 {
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
@@ -55,6 +55,18 @@ public class AuctionRepository(IConfiguration configuration)
     }
 
     // A6: kategorierna finns i tabellen categories, som är facit för den fasta listan.
+    public async Task<List<int>> GetCategoryIds()
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("SELECT id FROM categories ORDER BY id;", connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var ids = new List<int>();
+        while (await reader.ReadAsync())
+            ids.Add(reader.GetInt32(0));
+        return ids;
+    }
+
     public async Task<bool> CategoryExists(int categoryId)
     {
         await using var connection = new MySqlConnection(connectionString);

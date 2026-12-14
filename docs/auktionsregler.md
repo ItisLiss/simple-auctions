@@ -87,13 +87,13 @@ Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Fil
 
 | Id | Regel |
 | --- | --- |
-| F1 | Utan filter visas bara **pågående** auktioner (S2). Andra statusar visas med filtret `status` (F2). |
-| F2 | Filtrera på status med `?status=` och ett av värdena `NotStarted`, `Active`, `Ended` eller `Cancelled`. Statusen räknas ut enligt S1–S5 när listan hämtas. |
+| F1 | Utan filter visas bara **pågående** auktioner (S2). Andra statusar, eller alla auktioner, visas med filtret `status` (F2). |
+| F2 | Filtrera på status med `?status=` och ett av värdena `NotStarted`, `Active`, `Ended`, `Cancelled` eller `All`. `All` visar alla auktioner oavsett status, även avbrutna. Statusen räknas ut enligt S1–S5 när listan hämtas. |
 | F3 | Filtrera på kategori med `?categoryId=` och ett id ur den fasta listan (A6). Kan kombineras med `status`. |
 | F4 | Sortera med `?sort=` och ett av värdena `endTime` (sluttid), `startTime` (starttid), `price` (aktuellt pris) eller `bids` (antal bud). Aktuellt pris är högsta budet, eller startpriset om auktionen saknar bud. Utan `sort` sorteras listan på `endTime`. |
 | F5 | Välj riktning med `?order=asc` (stigande) eller `?order=desc` (fallande). Utan `order` gäller: `endTime` stigande (slutar snart först), `startTime` fallande (nyast först), `price` stigande (billigast först) och `bids` fallande (flest bud först). |
 | F6 | Auktioner med samma värde i det som sorteras ordnas efter id, stigande, så att ordningen alltid blir densamma. |
-| F7 | Ett ogiltigt värde i `status`, `categoryId`, `sort` eller `order` avvisas med 400 och ett meddelande som anger de tillåtna värdena. Filtret ignoreras aldrig tyst. Värdena är skiftlägesokänsliga, så `active` och `Active` betyder samma sak. |
+| F7 | Ett ogiltigt värde i `status`, `categoryId`, `sort` eller `order` avvisas med 400 och ett meddelande som anger de tillåtna värdena. Filtret ignoreras aldrig tyst. Det gäller även `categoryId` som inte är ett heltal, till exempel `?categoryId=abc`, som ger samma sorts meddelande som de andra filtren. Värdena är skiftlägesokänsliga, så `active` och `Active` betyder samma sak. |
 | F8 | Varje auktion i listan visar samma fält som när en auktion skapas, plus `status`, `currentPrice` (aktuellt pris enligt F4) och `bidCount` (antal bud). |
 
 ## 8. Gränsfall
@@ -142,11 +142,13 @@ Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Fil
 | Inloggning utan e-post och utan användarnamn | Nekas med 400 | U9 |
 | Lista utan filter | Bara pågående auktioner, sluttid stigande | F1, F4, F5 |
 | Lista med `?status=Ended` | Bara avslutade auktioner, inte avbrutna | F2, S5 |
+| Lista med `?status=All` | Alla auktioner, även ej påbörjade, avslutade och avbrutna | F2 |
 | Lista med `?status=Active&categoryId=5` | Bara pågående auktioner i kategorin Other | F2, F3 |
 | Sortera på pris när en auktion saknar bud | Startpriset räknas som aktuellt pris | F4 |
 | Två auktioner med samma sluttid | Den med lägst id först | F6 |
 | `?sort=abc`, `?order=up` eller `?status=Sold` | Avvisas med 400 och tillåtna värden | F7 |
 | `?categoryId=99` | Avvisas med 400 | F3, F7, A6 |
+| `?categoryId=abc` | Avvisas med 400 och vårt meddelande, inte .NET:s eget fel | F7 |
 
 
 ## 9. Statuskoder

@@ -117,6 +117,7 @@ public class AuctionRulesTests
 
         string? error = AuctionRules.ValidateDescription(description);
 
-        Assert.NotNull(error);
+        // Exakt text, så att refaktorering av meddelandet inte ändrar det
+        Assert.Equal("Description must be at most 2000 characters.", error);
     }
 }
