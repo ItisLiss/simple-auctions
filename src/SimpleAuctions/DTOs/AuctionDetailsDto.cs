@@ -1,4 +1,5 @@
 using SimpleAuctions.Models;
+using SimpleAuctions.Rules;
 
 namespace SimpleAuctions.DTOs;
 
@@ -23,11 +24,17 @@ public record AuctionDetailsDto(
     // bids ska vara sorterade med högsta budet först (som BidRepository.GetByAuction).
     public static AuctionDetailsDto From(Auction auction, List<Bid> bids, DateTimeOffset now)
     {
-        // Status, pris och vinnare räknas inte ut än (TDD, röd).
+        var status = AuctionStatusRules.GetStatus(auction.StartTime, auction.EndTime, auction.CancelledAt, now);
+        var highest = bids.FirstOrDefault();
+
         return new AuctionDetailsDto(
             auction.Id, auction.Name, auction.Description, auction.StartPrice,
             auction.StartTime, auction.EndTime, auction.CancelledAt,
             auction.SellerId, auction.CategoryId,
-            Status: "", CurrentPrice: null, WinnerId: null, FinalPrice: null, Bids: bids);
+            Status: status.ToString(),
+            CurrentPrice: highest?.Amount,
+            WinnerId: WinnerRules.GetWinnerId(status, highest?.BuyerId),
+            FinalPrice: WinnerRules.GetFinalPrice(status, highest?.Amount),
+            Bids: bids);
     }
 }
