@@ -23,4 +23,12 @@ public static class AuctionRules
 
         return null;
     }
+
+    public const int MaximumDescriptionLength = 2000;
+
+    public static string? ValidateDescription(string? description)
+    {
+        // Inte byggd än (TDD, röd).
+        return null;
+    }
 }
