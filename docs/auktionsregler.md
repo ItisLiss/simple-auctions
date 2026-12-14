@@ -81,7 +81,22 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | V4 | En avbruten auktion har ingen vinnare, även om den har bud. Buden finns kvar i historiken. |
 | V5 | Under pågående auktion visas aktuellt pris (högsta budet), men ingen vinnare. |
 
-## 7. Gränsfall
+## 7. Lista och filtrera auktioner
+
+Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Filter, sortering och riktning anges som parametrar i adressen och kan kombineras, till exempel `GET /api/auctions?status=Active&categoryId=4&sort=price&order=asc`.
+
+| Id | Regel |
+| --- | --- |
+| F1 | Utan filter visas bara **pågående** auktioner (S2). Andra statusar visas med filtret `status` (F2). |
+| F2 | Filtrera på status med `?status=` och ett av värdena `NotStarted`, `Active`, `Ended` eller `Cancelled`. Statusen räknas ut enligt S1–S5 när listan hämtas. |
+| F3 | Filtrera på kategori med `?categoryId=` och ett id ur den fasta listan (A6). Kan kombineras med `status`. |
+| F4 | Sortera med `?sort=` och ett av värdena `endTime` (sluttid), `startTime` (starttid), `price` (aktuellt pris) eller `bids` (antal bud). Aktuellt pris är högsta budet, eller startpriset om auktionen saknar bud. Utan `sort` sorteras listan på `endTime`. |
+| F5 | Välj riktning med `?order=asc` (stigande) eller `?order=desc` (fallande). Utan `order` gäller: `endTime` stigande (slutar snart först), `startTime` fallande (nyast först), `price` stigande (billigast först) och `bids` fallande (flest bud först). |
+| F6 | Auktioner med samma värde i det som sorteras ordnas efter id, stigande, så att ordningen alltid blir densamma. |
+| F7 | Ett ogiltigt värde i `status`, `categoryId`, `sort` eller `order` avvisas med 400 och ett meddelande som anger de tillåtna värdena. Filtret ignoreras aldrig tyst. Värdena är skiftlägesokänsliga, så `active` och `Active` betyder samma sak. |
+| F8 | Varje auktion i listan visar samma fält som när en auktion skapas, plus `status`, `currentPrice` (aktuellt pris enligt F4) och `bidCount` (antal bud). |
+
+## 8. Gränsfall
 
 | Fall | Förväntat resultat | Regel |
 | --- | --- | --- |
@@ -125,19 +140,26 @@ Budets tid sätts av servern. Klientens klocka påverkar aldrig om ett bud komme
 | Inloggning med okänt användarnamn | Nekas med 401 | U9 |
 | Inloggning med rätt användarnamn och fel lösenord | Nekas med 401 | U9 |
 | Inloggning utan e-post och utan användarnamn | Nekas med 400 | U9 |
+| Lista utan filter | Bara pågående auktioner, sluttid stigande | F1, F4, F5 |
+| Lista med `?status=Ended` | Bara avslutade auktioner, inte avbrutna | F2, S5 |
+| Lista med `?status=Active&categoryId=5` | Bara pågående auktioner i kategorin Other | F2, F3 |
+| Sortera på pris när en auktion saknar bud | Startpriset räknas som aktuellt pris | F4 |
+| Två auktioner med samma sluttid | Den med lägst id först | F6 |
+| `?sort=abc`, `?order=up` eller `?status=Sold` | Avvisas med 400 och tillåtna värden | F7 |
+| `?categoryId=99` | Avvisas med 400 | F3, F7, A6 |
 
 
-## 8. Statuskoder
+## 9. Statuskoder
 
 | Situation | Statuskod |
 | --- | --- |
-| Ogiltiga indata: felaktigt belopp (0, negativt, fler än två decimaler eller över 10 000 000 kr), namn, tider | 400 Bad Request |
+| Ogiltiga indata: felaktigt belopp (0, negativt, fler än två decimaler eller över 10 000 000 kr), namn, tider, okänd kategori, ogiltigt filter eller ogiltig sortering (F7) | 400 Bad Request |
 | Inte inloggad | 401 Unauthorized |
 | Inloggad men saknar behörighet (säljare budar, icke-admin avbryter) | 403 Forbidden |
 | Auktionen finns inte | 404 Not Found |
 | Budet är för lågt (under startpriset eller under högsta bud + minsta höjning), budgivaren leder redan (B8) eller auktionen är inte pågående | 409 Conflict |
 
-## 9. Nuläge i koden jämfört med reglerna
+## 10. Nuläge i koden jämfört med reglerna
 
 Observationer från en genomläsning av startkoden den 2026-11-30. De är **inte** verifierade med tester än. Bekräfta dem genom utforskande testning och dokumentera resultatet.
 
@@ -153,6 +175,6 @@ Observationer från en genomläsning av startkoden den 2026-11-30. De är **inte
 | V1 | Vid lika belopp vinner budet med lägst id, alltså det tidigaste. Med regel B6 ska lika bud inte kunna uppstå. | `Repositories/BidRepository.cs`, `GetByAuction` |
 | A2–A6, S1, S5, U4 | Beskrivning, startpris, starttid, kategori, avbrytande och admin-roll saknas. | — |
 
-## 10. Utanför omfattningen
+## 11. Utanför omfattningen
 
 Betalning, leverans, ändring och radering av auktioner, ändring av konto och lösenord, återställning av lösenord, notifieringar samt andra auktionstyper.

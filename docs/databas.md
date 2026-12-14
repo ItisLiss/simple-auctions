@@ -144,6 +144,18 @@ dotnet test tests/SimpleAuctions.IntegrationTests
 
 Varje test återställer databasen **innan** det körs, inte efter. Efter körningen innehåller `simple_auctions_test` därför seed-datan (5 kategorier, 4 användare, auktion 1–7 och 9 bud) **plus det som det sist körda testet har lagt in**, till exempel auktionen "Umbrella" med starttid 2030-01-01. Nya rader får id efter de tidigare, eftersom `DELETE` inte nollställer AUTO_INCREMENT.
 
+## 6. Inför deploy (produktionsdatabasen)
+
+Att koppla upp projektet mot Render görs av Kim. Det här är det som rör databasen.
+
+- **Kör aldrig `Database/seed.sql` i produktion.** Den skapar testanvändare och en admin med det kända lösenordet `DemoPassword123!`. Produktionen ska bara ha schemat (`Database/script.sql`) och kategorierna.
+- **Kategorierna behövs ändå.** Auktioner måste ha en kategori (A6), och de fem kategorierna ligger i början av `seed.sql`. Kör bara `INSERT INTO categories ...` därifrån, eller gör ett eget skript för det.
+- **`script.sql` har det hårdkodade namnet `simple_auctions`** (`CREATE DATABASE` och `USE`). Heter produktionsdatabasen något annat behöver de raderna ändras eller tas bort.
+- **Render har ingen färdig MySQL-tjänst** (bara PostgreSQL, kontrollera Renders aktuella utbud). MySQL behöver köras som en egen tjänst eller hos en annan leverantör.
+- **Anslutningssträngen sätts som miljövariabel** `ConnectionStrings__AuctionDatabase` på Render, som i CI. Lösenordet ska vara ett nytt och starkt, inte `kurslosenord`, och läggas som secret.
+- **Databasanvändaren ska bara ha SELECT, INSERT, UPDATE och DELETE** (minsta behörighet), som `auctionuser` lokalt.
+- **Testerna kan inte tömma produktionsdatabasen.** `TestDatabase.Reset()` stoppar om databasens namn inte slutar på `_test`, utom i CI (`CI=true`).
+
 ## Felsökning
 
 | Fel | Orsak | Lösning |

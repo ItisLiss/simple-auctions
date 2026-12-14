@@ -87,4 +87,29 @@ public class AuctionRepositoryTests
         Assert.NotNull(auction.CancelledAt);
         Assert.InRange(auction.CancelledAt.Value, now.AddHours(-1).AddMinutes(-1), now.AddHours(-1).AddMinutes(1));
     }
+
+    // A6: auktionen tillhör en kategori ur den fasta listan (id 1–5 i seed)
+
+    [Theory]
+    [InlineData(1)] // Clothing, första i listan
+    [InlineData(5)] // Other, sista i listan
+    public async Task CategoryExists_returns_true_for_category_in_seed(int categoryId)
+    {
+        await TestDatabase.Reset();
+        var repository = CreateRepository();
+
+        Assert.True(await repository.CategoryExists(categoryId));
+    }
+
+    [Theory]
+    [InlineData(0)]  // det värde ett utelämnat categoryId får
+    [InlineData(6)]  // precis efter sista kategorin
+    [InlineData(99)] // samma som L50
+    public async Task CategoryExists_returns_false_for_unknown_category(int categoryId)
+    {
+        await TestDatabase.Reset();
+        var repository = CreateRepository();
+
+        Assert.False(await repository.CategoryExists(categoryId));
+    }
 }
