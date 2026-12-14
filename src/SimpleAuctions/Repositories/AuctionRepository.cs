@@ -54,6 +54,13 @@ public class AuctionRepository(IConfiguration configuration)
             startTime.ToUniversalTime(), endTime.ToUniversalTime(), null, sellerId, categoryId);
     }
 
+    // A6: kategorierna finns i tabellen categories, som är facit för den fasta listan.
+    public Task<bool> CategoryExists(int categoryId)
+    {
+        // Inte byggd än (TDD, röd).
+        return Task.FromResult(true);
+    }
+
     // Avbryter auktionen om den inte redan är avslutad eller avbruten (U5, S5).
     // Returnerar false om ingen rad ändrades.
     public async Task<bool> Cancel(int id)
