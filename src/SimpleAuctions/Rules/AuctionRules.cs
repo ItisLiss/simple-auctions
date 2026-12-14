@@ -28,7 +28,14 @@ public static class AuctionRules
 
     public static string? ValidateDescription(string? description)
     {
-        // Inte byggd än (TDD, röd).
+        // A2: obligatorisk. Saknad (null) och bara blanksteg räknas som tom.
+        if (string.IsNullOrWhiteSpace(description))
+            return "Description is required.";
+
+        // A2: högst 2000 tecken. Exakt 2000 är godkänt.
+        if (description.Length > MaximumDescriptionLength)
+            return "Description must be at most 2000 characters.";
+
         return null;
     }
 }
