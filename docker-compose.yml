@@ -1,0 +1,17 @@
+services:
+  db:
+    build: ./Database
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_USER: auctionuser
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3307:3306"
+  api:
+    build: .
+    environment:
+      ConnectionStrings__AuctionDatabase: Server=db;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=${MYSQL_PASSWORD}
+    ports:
+      - "5050:8080"
+    depends_on:
+      - db
