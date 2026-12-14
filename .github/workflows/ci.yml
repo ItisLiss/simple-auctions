@@ -47,3 +47,6 @@ jobs:
         run: dotnet test -m:1
         env:
           ConnectionStrings__AuctionDatabase: Server=127.0.0.1;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=kurslosenord
+
+      - name: Bygg Docker-image
+        run: docker build -t simple-auctions .
