@@ -8,6 +8,10 @@ namespace SimpleAuctions.Services;
 // Klockan skickas in, så att testerna kan bestämma vad klockan är.
 public class AuctionListService(IAuctionReader reader, TimeProvider time)
 {
+    // Byggs från statusarna, så att meddelandet följer med om en status läggs till
+    private static readonly string InvalidStatusMessage =
+        $"Invalid status. Allowed values: {string.Join(", ", Enum.GetNames<AuctionStatus>())}, All.";
+
     // Ger antingen auktionerna eller ett felmeddelande (F7), som endpointen gör om till 400
     public async Task<(List<Auction> Auctions, string? Error)> GetAuctions(string? status)
     {
@@ -19,8 +23,15 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
 
         // F1: utan filter visas bara pågående
         AuctionStatus wanted = AuctionStatus.Active;
-        if (status is not null && !Enum.TryParse(status, ignoreCase: true, out wanted))
-            return ([], null); // F7: tomt i det röda steget, så att testerna faller på sina assert
+        if (status is not null)
+        {
+            // F7: jämför med namnen, eftersom Enum.TryParse även godtar siffror som "1" och "99"
+            string? name = Enum.GetNames<AuctionStatus>()
+                .FirstOrDefault(n => string.Equals(n, status, StringComparison.OrdinalIgnoreCase));
+            if (name is null)
+                return ([], InvalidStatusMessage);
+            wanted = Enum.Parse<AuctionStatus>(name);
+        }
 
         // Statusen räknas ut enligt S1–S5 med den inskickade klockan
         DateTimeOffset now = time.GetUtcNow();
