@@ -13,7 +13,7 @@ public class AuctionRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, name, end_time, seller_id FROM auctions ORDER BY id;", connection);
+            $"SELECT {Columns} FROM auctions ORDER BY id;", connection);
         await using var reader = await command.ExecuteReaderAsync();
         List<Auction> auctions = [];
         while (await reader.ReadAsync())
@@ -26,7 +26,7 @@ public class AuctionRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, name, end_time, seller_id FROM auctions WHERE id = @id;", connection);
+            $"SELECT {Columns} FROM auctions WHERE id = @id;", connection);
         command.Parameters.AddWithValue("@id", id);
         await using var reader = await command.ExecuteReaderAsync();
         return await reader.ReadAsync() ? ReadAuction(reader) : null;
@@ -50,7 +50,8 @@ public class AuctionRepository(IConfiguration configuration)
         command.Parameters.AddWithValue("@category", categoryId);
         command.Parameters.AddWithValue("@seller", sellerId);
         await command.ExecuteNonQueryAsync();
-        return new Auction(checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId);
+        return new Auction(checked((int)command.LastInsertedId), name, description, startPrice,
+            startTime.ToUniversalTime(), endTime.ToUniversalTime(), null, sellerId, categoryId);
     }
 
     // Avbryter auktionen om den inte redan är avslutad eller avbruten (U5, S5).
@@ -67,8 +68,22 @@ public class AuctionRepository(IConfiguration configuration)
         return await command.ExecuteNonQueryAsync() == 1;
     }
     
+    // Kolumnerna som SELECT-satserna ovan hämtar
+    private const string Columns =
+        "id, name, description, start_price, start_time, end_time, cancelled_at, seller_id, category_id";
+
     private static Auction ReadAuction(MySqlDataReader reader) => new(
-        reader.GetInt32("id"), reader.GetString("name"),
-        new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc)),
-        reader.GetInt32("seller_id"));
+        reader.GetInt32("id"),
+        reader.GetString("name"),
+        reader.GetString("description"),
+        reader.GetDecimal("start_price"),
+        ReadUtc(reader, "start_time"),
+        ReadUtc(reader, "end_time"),
+        reader.IsDBNull(reader.GetOrdinal("cancelled_at")) ? null : ReadUtc(reader, "cancelled_at"),
+        reader.GetInt32("seller_id"),
+        reader.GetInt32("category_id"));
+
+    // Tiderna lagras i UTC (A8), men MySQL skickar dem utan tidszon
+    private static DateTimeOffset ReadUtc(MySqlDataReader reader, string column) =>
+        new(DateTime.SpecifyKind(reader.GetDateTime(column), DateTimeKind.Utc));
 }
