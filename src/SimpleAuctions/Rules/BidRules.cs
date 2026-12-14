@@ -44,7 +44,7 @@ public static class BidRules
     public static string? ValidateLeader(int buyerId, int? highestBidderId)
     {
         if (buyerId == highestBidderId)
-            return "You already have the highest bid.";
+            return "You already have the highest bid. You can't bid again until someone else has outbid you.";
 
         return null;
     }
