@@ -14,14 +14,14 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_PASSWORD: ${{ secrets.TEST_DB_ROOT_PASSWORD }}
           MYSQL_DATABASE: simple_auctions
           MYSQL_USER: auctionuser
-          MYSQL_PASSWORD: kurslosenord
+          MYSQL_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-cmd="mysqladmin ping -h localhost"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -30,13 +30,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Skapa databastabeller
-        run: mysql -h 127.0.0.1 -u root -proot < Database/script.sql
+        run: mysql -h 127.0.0.1 -u root -p${{ secrets.TEST_DB_ROOT_PASSWORD }} < Database/script.sql
 
       - name: Fyll databasen med testdata
-        run: mysql -h 127.0.0.1 -u root -proot simple_auctions < Database/seed.sql
+        run: mysql -h 127.0.0.1 -u root -p${{ secrets.TEST_DB_ROOT_PASSWORD }} simple_auctions < Database/seed.sql
 
       - name: Visa tabeller i databasen
-        run: mysql -h 127.0.0.1 -u root -proot -e "SHOW TABLES;" simple_auctions
+        run: mysql -h 127.0.0.1 -u root -p${{ secrets.TEST_DB_ROOT_PASSWORD }} -e "SHOW TABLES;" simple_auctions
 
       - name: Installera .NET
         uses: actions/setup-dotnet@v6
@@ -46,7 +46,7 @@ jobs:
       - name: Bygg och kör tester
         run: dotnet test -m:1
         env:
-          ConnectionStrings__AuctionDatabase: Server=127.0.0.1;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=kurslosenord
+          ConnectionStrings__AuctionDatabase: Server=127.0.0.1;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=${{ secrets.TEST_DB_PASSWORD }}
 
       - name: Bygg Docker-image
         run: docker build -t simple-auctions .
