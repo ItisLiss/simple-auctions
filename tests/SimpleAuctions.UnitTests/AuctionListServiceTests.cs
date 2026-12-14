@@ -4,7 +4,7 @@ using SimpleAuctions.UnitTests.TestDoubles;
 
 namespace SimpleAuctions.UnitTests;
 
-// Enhetstester för att lista och filtrera auktioner (F1, F2, F3, F7).
+// Enhetstester för att lista, filtrera och sortera auktioner (F1–F3, F5–F7, F4 för endTime och startTime).
 // Testdubblar i stället för databas och klocka, så att testerna styr båda.
 public class AuctionListServiceTests
 {
@@ -27,7 +27,7 @@ public class AuctionListServiceTests
     private static AuctionListService CreateService() =>
         new(new FakeAuctionReader(Auctions), new FixedTimeProvider(Now));
 
-    // Sorteringen (F4–F6) är inte byggd än, så testerna jämför id i stigande ordning
+    // Filtertesterna jämför id i stigande ordning, så att de inte beror på sorteringen
     private static async Task<int[]> GetIds(string? status, string? categoryId = null)
     {
         var (auctions, error) = await CreateService().GetAuctions(status, categoryId);
@@ -116,5 +116,79 @@ public class AuctionListServiceTests
         var (_, error) = await CreateService().GetAuctions(null, categoryId);
 
         Assert.Equal("Invalid categoryId. Allowed values: 1, 2, 3, 4, 5.", error);
+    }
+
+    // Sorteringstesterna jämför ordningen som tjänsten ger. status=All så att alla sex är med.
+    // Sluttider:  5 (-2 d), 3 (-1 d), 6 (+3 d), 4 (+5 d), 2 (+7 d), 1 (+8 d)
+    // Starttider: 5 (-9 d), 3 (-8 d), 4 (-2 d), 2 (-1 d), 6 (-2 h), 1 (+1 d)
+    private static async Task<int[]> GetIdsInOrder(string? status, string? sort, string? order, List<Auction>? auctions = null)
+    {
+        var service = new AuctionListService(new FakeAuctionReader(auctions ?? Auctions), new FixedTimeProvider(Now));
+        var (result, error) = await service.GetAuctions(status, null, sort, order);
+        Assert.Null(error);
+        return result.Select(a => a.Id).ToArray();
+    }
+
+    [Fact]
+    public async Task F4_F5_Without_sort_the_list_is_sorted_on_end_time_ascending()
+    {
+        // Utan filter: de pågående 2 och 6, den som slutar först först
+        int[] ids = await GetIdsInOrder(null, null, null);
+
+        Assert.Equal(new[] { 6, 2 }, ids);
+    }
+
+    [Theory]
+    [InlineData("endTime", null, new[] { 5, 3, 6, 4, 2, 1 })]     // Standard för endTime: stigande
+    [InlineData("endTime", "desc", new[] { 1, 2, 4, 6, 3, 5 })]
+    [InlineData("startTime", null, new[] { 1, 6, 2, 4, 3, 5 })]   // Standard för startTime: fallande, nyast först
+    [InlineData("startTime", "asc", new[] { 5, 3, 4, 2, 6, 1 })]
+    [InlineData("ENDTIME", "DESC", new[] { 1, 2, 4, 6, 3, 5 })]   // F7: skiftlägesokänsligt
+    public async Task F4_F5_Sort_and_order(string sort, string? order, int[] expectedIds)
+    {
+        int[] ids = await GetIdsInOrder("All", sort, order);
+
+        Assert.Equal(expectedIds, ids);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("desc")]
+    public async Task F6_Same_end_time_is_ordered_by_id_ascending(string? order)
+    {
+        // Tre pågående auktioner med samma sluttid, i blandad ordning
+        DateTimeOffset end = Now.AddDays(2);
+        List<Auction> sameEnd =
+        [
+            CreateAuction(3, Now.AddDays(-1), end),
+            CreateAuction(1, Now.AddDays(-1), end),
+            CreateAuction(2, Now.AddDays(-1), end)
+        ];
+
+        int[] ids = await GetIdsInOrder(null, "endTime", order, sameEnd);
+
+        Assert.Equal(new[] { 1, 2, 3 }, ids);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("")]
+    [InlineData("name")]
+    public async Task F7_Invalid_sort_is_rejected_with_allowed_values(string sort)
+    {
+        var (_, error) = await CreateService().GetAuctions(null, null, sort, null);
+
+        Assert.Equal("Invalid sort. Allowed values: endTime, startTime, price, bids.", error);
+    }
+
+    [Theory]
+    [InlineData("up")]
+    [InlineData("")]
+    [InlineData("ascending")]
+    public async Task F7_Invalid_order_is_rejected_with_allowed_values(string order)
+    {
+        var (_, error) = await CreateService().GetAuctions(null, null, "endTime", order);
+
+        Assert.Equal("Invalid order. Allowed values: asc, desc.", error);
     }
 }
