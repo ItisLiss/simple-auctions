@@ -22,4 +22,12 @@ public static class WinnerRules
 
         return highestBid;
     }
+    
+    public static decimal GetCurrentPrice(decimal startPrice, decimal? highestBid)
+    {
+        if (highestBid is null)
+            return startPrice;
+
+        return highestBid.Value;
+    }
 }
