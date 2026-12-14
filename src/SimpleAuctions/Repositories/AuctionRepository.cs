@@ -55,10 +55,14 @@ public class AuctionRepository(IConfiguration configuration)
     }
 
     // A6: kategorierna finns i tabellen categories, som är facit för den fasta listan.
-    public Task<bool> CategoryExists(int categoryId)
+    public async Task<bool> CategoryExists(int categoryId)
     {
-        // Inte byggd än (TDD, röd).
-        return Task.FromResult(true);
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(
+            "SELECT COUNT(*) FROM categories WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@id", categoryId);
+        return Convert.ToInt32(await command.ExecuteScalarAsync()) == 1;
     }
 
     // Avbryter auktionen om den inte redan är avslutad eller avbruten (U5, S5).
