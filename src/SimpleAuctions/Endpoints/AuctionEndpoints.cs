@@ -30,6 +30,15 @@ public static class AuctionEndpoints
             if (startPriceError is not null)
                 return Results.BadRequest(new { message = startPriceError });
 
+            // A2: beskrivningen är obligatorisk och högst 2000 tecken
+            var descriptionError = AuctionRules.ValidateDescription(data.Description);
+            if (descriptionError is not null)
+                return Results.BadRequest(new { message = descriptionError });
+
+            // A6: kategorin måste finnas i den fasta listan (tabellen categories)
+            if (!await repository.CategoryExists(data.CategoryId))
+                return Results.BadRequest(new { message = "Unknown category." });
+
             // A4: utelämnad starttid betyder att auktionen startar direkt
             var startTime = data.StartTime ?? DateTimeOffset.UtcNow;
             var auction = await repository.Create(data.Name.Trim(), data.Description, data.StartPrice,

@@ -79,4 +79,44 @@ public class AuctionRulesTests
 
         Assert.NotNull(error);
     }
+
+    // A2: beskrivningen är obligatorisk, högst 2000 tecken
+
+    [Fact]
+    public void A2_Missing_description_is_rejected()
+    {
+        // Utelämnad description i JSON blir null (L49)
+        string? error = AuctionRules.ValidateDescription(null);
+
+        Assert.NotNull(error);
+    }
+
+    [Fact]
+    public void A2_Description_with_only_spaces_is_rejected()
+    {
+        string? error = AuctionRules.ValidateDescription("   ");
+
+        Assert.NotNull(error);
+    }
+
+    [Fact]
+    public void A2_Description_at_maximum_length_is_accepted()
+    {
+        string description = new('a', 2000);
+
+        string? error = AuctionRules.ValidateDescription(description);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void A2_Description_above_maximum_length_is_rejected()
+    {
+        // Ett tecken över gränsen
+        string description = new('a', 2001);
+
+        string? error = AuctionRules.ValidateDescription(description);
+
+        Assert.NotNull(error);
+    }
 }
