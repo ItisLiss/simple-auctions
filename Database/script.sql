@@ -1,6 +1,9 @@
 -- Kör med ett konto som får skapa databas/tabeller. Befintlig data raderas inte.
 -- CREATE TABLE IF NOT EXISTS lägger inte till nya kolumner i tabeller som redan finns.
 -- När schemat ändras: släpp databasen (DROP DATABASE simple_auctions;) och kör skriptet igen.
+-- Deploy (migrate-jobbet i deploy.yml) tar bort raderna som börjar med CREATE DATABASE och USE
+-- och kör resten mot skolans databas user11, där vi inte får skapa andra databaser.
+-- Därför måste CREATE DATABASE och USE stå på var sin egen rad och inte delas upp på flera.
 CREATE DATABASE IF NOT EXISTS simple_auctions CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE simple_auctions;
 

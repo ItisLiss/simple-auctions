@@ -145,6 +145,7 @@ Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Fil
 | Lista med `?status=All` | Alla auktioner, även ej påbörjade, avslutade och avbrutna | F2 |
 | Lista med `?status=Active&categoryId=5` | Bara pågående auktioner i kategorin Other | F2, F3 |
 | Sortera på pris när en auktion saknar bud | Startpriset räknas som aktuellt pris | F4 |
+| Avbruten auktion med bud i listan eller detaljvyn | `currentPrice` är fortfarande högsta budet. Ingen vinnare syns på att `winnerId` och `finalPrice` är `null` | F8, V4 |
 | Två auktioner med samma sluttid | Den med lägst id först | F6 |
 | `?sort=abc`, `?order=up` eller `?status=Sold` | Avvisas med 400 och tillåtna värden | F7 |
 | `?categoryId=99` | Avvisas med 400 | F3, F7, A6 |
