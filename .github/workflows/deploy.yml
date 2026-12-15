@@ -15,7 +15,7 @@ jobs:
 
     services:
       mysql:
-        image: mysql:8.4
+        image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: ${{ secrets.TEST_DB_ROOT_PASSWORD }}
           MYSQL_DATABASE: simple_auctions
@@ -38,7 +38,7 @@ jobs:
 
       - name: Fyll databasen med testdata
         run: mysql -h 127.0.0.1 -u root -p${{ secrets.TEST_DB_ROOT_PASSWORD }} simple_auctions < Database/seed.sql
-        
+
       - name: Installera .NET
         uses: actions/setup-dotnet@v6
         with:
