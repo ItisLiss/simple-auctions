@@ -96,7 +96,21 @@ Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Fil
 | F7 | Ett ogiltigt värde i `status`, `categoryId`, `sort` eller `order` avvisas med 400 och ett meddelande som anger de tillåtna värdena. Filtret ignoreras aldrig tyst. Det gäller även `categoryId` som inte är ett heltal, till exempel `?categoryId=abc`, som ger samma sorts meddelande som de andra filtren. Värdena är skiftlägesokänsliga, så `active` och `Active` betyder samma sak. |
 | F8 | Varje auktion i listan visar samma fält som när en auktion skapas, plus `status`, `currentPrice` (aktuellt pris enligt F4) och `bidCount` (antal bud). |
 
-## 8. Gränsfall
+## 8. Egna auktioner
+
+Gäller `GET /api/users/me/auctions`. Användaren ser de auktioner som hen själv har skapat, på samma sätt som "Mina bud" (U7) visar de egna buden.
+
+| Id | Regel |
+| --- | --- |
+| E1 | Anropet är `GET /api/users/me/auctions`. |
+| E2 | Man måste vara inloggad. Utan inloggning nekas anropet med 401 Unauthorized. |
+| E3 | Listan visar bara auktioner där den inloggade användaren är säljare. Säljaren tas från sessionen, aldrig från adressen eller request body (A7). |
+| E4 | Utan filter visas **alla** egna auktioner oavsett status, även ej påbörjade, avslutade och avbrutna. Det skiljer sig från F1, eftersom säljaren vill se hela sin historik. |
+| E5 | Samma filter, sortering och riktning som för listan gäller (F2–F7), till exempel `?status=Active&sort=price`. Ett ogiltigt värde avvisas med 400 och samma meddelande som i F7. |
+| E6 | Varje auktion visar samma fält som i listan (F8), alltså även `status`, `currentPrice` och `bidCount`. |
+| E7 | En användare som inte har skapat några auktioner får 200 OK med en tom lista, inte 404. |
+
+## 9. Gränsfall
 
 | Fall | Förväntat resultat | Regel |
 | --- | --- | --- |
@@ -156,9 +170,13 @@ Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Fil
 | Starttid 1 minut bakåt | Godkänt, räknas som nu | A4 |
 | Starttid 1 minut och 1 sekund bakåt | Avvisas med 400 | A4 |
 | Sluttid lika med eller före starttiden | Avvisas med 400 och eget meddelande | A5 |
+| Mina auktioner utan inloggning | Nekas med 401 | E2 |
+| Mina auktioner utan filter | Alla egna auktioner, även avslutade och avbrutna | E4 |
+| Mina auktioner visar inte andras auktioner | Bara auktioner där jag är säljare | E3 |
+| Mina auktioner för en användare utan auktioner (t.ex. `buyer`) | 200 med tom lista | E7 |
+| Mina auktioner med `?status=Sold` | Avvisas med 400 och tillåtna värden | E5, F7 |
 
-
-## 9. Statuskoder
+## 10. Statuskoder
 
 | Situation | Statuskod |
 | --- | --- |
@@ -168,7 +186,7 @@ Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Fil
 | Auktionen finns inte | 404 Not Found |
 | Budet är för lågt (under startpriset eller under högsta bud + minsta höjning), budgivaren leder redan (B8) eller auktionen är inte pågående | 409 Conflict |
 
-## 10. Nuläge i koden jämfört med reglerna
+## 11. Nuläge i koden jämfört med reglerna
 
 Observationer från en genomläsning av startkoden den 2026-11-30. De är **inte** verifierade med tester än. Bekräfta dem genom utforskande testning och dokumentera resultatet.
 
@@ -184,6 +202,6 @@ Observationer från en genomläsning av startkoden den 2026-11-30. De är **inte
 | V1 | Vid lika belopp vinner budet med lägst id, alltså det tidigaste. Med regel B6 ska lika bud inte kunna uppstå. | `Repositories/BidRepository.cs`, `GetByAuction` |
 | A2–A6, S1, S5, U4 | Beskrivning, startpris, starttid, kategori, avbrytande och admin-roll saknas. | — |
 
-## 11. Utanför omfattningen
+## 12. Utanför omfattningen
 
 Betalning, leverans, ändring och radering av auktioner, ändring av konto och lösenord, återställning av lösenord, notifieringar samt andra auktionstyper.
