@@ -1,4 +1,5 @@
 using System.Globalization;
+using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
@@ -17,7 +18,7 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
     private static readonly string[] OrderValues = ["asc", "desc"];
 
     // Ger antingen auktionerna eller ett felmeddelande (F7), som endpointen gör om till 400
-    public async Task<(List<Auction> Auctions, string? Error)> GetAuctions(string? status, string? categoryId = null, string? sort = null, string? order = null)
+    public async Task<(List<AuctionListItemDto> Auctions, string? Error)> GetAuctions(string? status, string? categoryId = null, string? sort = null, string? order = null)
     {
         // 1. Kontrollera värdena (F7). Inget ignoreras tyst, och skiftläget spelar ingen roll.
 
@@ -72,9 +73,9 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
         }
 
         // Statusen räknas ut enligt S1–S5 med den inskickade klockan
+        DateTimeOffset now = time.GetUtcNow();
         if (wanted is not null)
         {
-            DateTimeOffset now = time.GetUtcNow();
             auctions = auctions
                 .Where(a => AuctionStatusRules.GetStatus(a.StartTime, a.EndTime, a.CancelledAt, now) == wanted)
                 .ToList();
@@ -86,7 +87,12 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
         var sorted = descending ? auctions.OrderByDescending(key) : auctions.OrderBy(key);
 
         // F6: lika värden ordnas efter id, stigande, även när riktningen är fallande
-        return (sorted.ThenBy(a => a.Id).ToList(), null);
+        // F8: varje auktion visas med status, aktuellt pris och antal bud
+        var bids = (await reader.GetBidSummaries()).ToDictionary(b => b.AuctionId);
+        var items = sorted.ThenBy(a => a.Id)
+            .Select(a => AuctionListItemDto.From(a, bids.GetValueOrDefault(a.Id), now))
+            .ToList();
+        return (items, null);
     }
 
     private static string? FindIgnoreCase(string[] allowed, string value) =>

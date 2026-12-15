@@ -1,10 +1,11 @@
+using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Services;
 using SimpleAuctions.UnitTests.TestDoubles;
 
 namespace SimpleAuctions.UnitTests;
 
-// Enhetstester för att lista, filtrera och sortera auktioner (F1–F3, F5–F7, F4 för endTime och startTime).
+// Enhetstester för att lista, filtrera och sortera auktioner (F1–F3, F5–F8, F4 för endTime och startTime).
 // Testdubblar i stället för databas och klocka, så att testerna styr båda.
 public class AuctionListServiceTests
 {
@@ -190,5 +191,49 @@ public class AuctionListServiceTests
         var (_, error) = await CreateService().GetAuctions(null, null, "endTime", order);
 
         Assert.Equal("Invalid order. Allowed values: asc, desc.", error);
+    }
+
+    // F8: status, aktuellt pris och antal bud. Auktion 2 (pågående, startpris 100) har två bud,
+    // högst 150. Auktion 6 (pågående, startpris 100) har inga bud.
+    private static readonly List<BidSummary> Bids = [new(2, 150m, 2)];
+
+    private static async Task<AuctionListItemDto> GetItem(int id)
+    {
+        var service = new AuctionListService(new FakeAuctionReader(Auctions, bidSummaries: Bids), new FixedTimeProvider(Now));
+        var (auctions, error) = await service.GetAuctions("All");
+        Assert.Null(error);
+        return auctions.Single(a => a.Id == id);
+    }
+
+    [Fact]
+    public async Task F8_Auction_with_bids_shows_status_highest_bid_and_bid_count()
+    {
+        var item = await GetItem(2);
+
+        Assert.Equal("Active", item.Status);
+        Assert.Equal(150m, item.CurrentPrice);
+        Assert.Equal(2, item.BidCount);
+    }
+
+    [Fact]
+    public async Task F8_Auction_without_bids_shows_start_price_and_zero_bids()
+    {
+        // F4: aktuellt pris är startpriset när auktionen saknar bud
+        var item = await GetItem(6);
+
+        Assert.Equal("Active", item.Status);
+        Assert.Equal(100m, item.CurrentPrice);
+        Assert.Equal(0, item.BidCount);
+    }
+
+    [Theory]
+    [InlineData(1, "NotStarted")]
+    [InlineData(3, "Ended")]
+    [InlineData(5, "Cancelled")]    // Avbruten går före avslutad (S5)
+    public async Task F8_Status_is_shown_for_each_auction(int id, string expectedStatus)
+    {
+        var item = await GetItem(id);
+
+        Assert.Equal(expectedStatus, item.Status);
     }
 }

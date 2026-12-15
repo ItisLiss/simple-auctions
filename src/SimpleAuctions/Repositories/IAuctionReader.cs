@@ -10,4 +10,7 @@ public interface IAuctionReader
 
     // Kategorierna som finns, för att kontrollera categoryId och ange tillåtna värden (F3, F7)
     Task<List<int>> GetCategoryIds();
+
+    // Högsta bud och antal bud för de auktioner som har bud (F4, F8)
+    Task<List<BidSummary>> GetBidSummaries();
 }
