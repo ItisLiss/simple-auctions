@@ -1,4 +1,5 @@
 using SimpleAuctions.Models;
+using SimpleAuctions.Rules;
 
 namespace SimpleAuctions.DTOs;
 
@@ -21,11 +22,15 @@ public record AuctionListItemDto(
     // bids är null om auktionen saknar bud
     public static AuctionListItemDto From(Auction auction, BidSummary? bids, DateTimeOffset now)
     {
-        // Tom i det röda steget: status, aktuellt pris och antal bud räknas inte ut än
+        var status = AuctionStatusRules.GetStatus(auction.StartTime, auction.EndTime, auction.CancelledAt, now);
+
         return new AuctionListItemDto(
             auction.Id, auction.Name, auction.Description, auction.StartPrice,
             auction.StartTime, auction.EndTime, auction.CancelledAt,
             auction.SellerId, auction.CategoryId,
-            Status: "", CurrentPrice: 0m, BidCount: 0);
+            Status: status.ToString(),
+            // Darias gemensamma regel: högsta budet, eller startpriset utan bud (V5, F4)
+            CurrentPrice: WinnerRules.GetCurrentPrice(auction.StartPrice, bids?.HighestBid),
+            BidCount: bids?.BidCount ?? 0);
     }
 }
