@@ -35,7 +35,7 @@ Alla belopp anges i svenska kronor (SEK).
 | A1 | Namn är obligatoriskt, 1–200 tecken efter att inledande och avslutande blanksteg tagits bort. |
 | A2 | Beskrivning är obligatorisk, högst 2000 tecken. |
 | A3 | Startpris är obligatoriskt, minst 25 kr, högst 10 000 000 kr och med högst två decimaler. |
-| A4 | Starttid är frivillig. Utelämnad starttid betyder att auktionen startar direkt, och starttiden sparas då som tidpunkten när auktionen skapades. En angiven starttid får inte ligga i det förflutna. |
+| A4 | Starttid är frivillig. Utelämnad starttid betyder att auktionen startar direkt, och starttiden sparas då som tidpunkten när auktionen skapades. En angiven starttid får inte ligga i det förflutna. En starttid högst 1 minut bakåt räknas som "nu", eftersom tiden från klienten hinner bli några tiondels sekunder gammal innan servern tar emot den. |
 | A5 | Sluttid är obligatorisk och måste vara senare än starttiden. Auktionen ska pågå minst 1 timme och högst 30 dagar. |
 | A6 | Auktionen tillhör exakt en kategori ur en fast lista: Clothing (kläder), Accessories (accessoarer), Furniture (möbler), Electronics (elektronik) och Other (övrigt). |
 | A7 | Säljaren är den inloggade användaren och tas från sessionen, aldrig från request body. |
@@ -149,6 +149,12 @@ Gäller `GET /api/auctions`. Alla får lista auktioner utan inloggning (U3). Fil
 | `?sort=abc`, `?order=up` eller `?status=Sold` | Avvisas med 400 och tillåtna värden | F7 |
 | `?categoryId=99` | Avvisas med 400 | F3, F7, A6 |
 | `?categoryId=abc` | Avvisas med 400 och vårt meddelande, inte .NET:s eget fel | F7 |
+| Auktion som pågår exakt 1 timme respektive exakt 30 dagar | Godkänt | A5 |
+| Auktion som pågår 1 sekund under 1 timme eller 1 sekund över 30 dagar | Avvisas med 400 | A5 |
+| Starttid om 10 dagar och pågår 30 dagar | Godkänt, längden räknas från starttiden | A5 |
+| Starttid 1 minut bakåt | Godkänt, räknas som nu | A4 |
+| Starttid 1 minut och 1 sekund bakåt | Avvisas med 400 | A4 |
+| Sluttid lika med eller före starttiden | Avvisas med 400 och eget meddelande | A5 |
 
 
 ## 9. Statuskoder
