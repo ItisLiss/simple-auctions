@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -14,10 +15,7 @@ public class CreateAuctionTests(WebApplicationFactory<Program> factory)
     public async Task A3_Start_price_at_minimum_returns_201()
     {
         // Arrange: logga in som säljare
-        var client = factory.CreateClient();
-        var login = await client.PostAsJsonAsync("/api/auth/login",
-            new { email = "seller@example.test", password = "DemoPassword123!" });
-        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var client = await LoginAsSeller();
 
         // Act: skapa en auktion med lägsta tillåtna startpris
         var response = await client.PostAsJsonAsync("/api/auctions", new
@@ -31,5 +29,38 @@ public class CreateAuctionTests(WebApplicationFactory<Program> factory)
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    // Inloggad säljare. Stoppar testet direkt om inloggningen misslyckas.
+    private async Task<HttpClient> LoginAsSeller()
+    {
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = "seller@example.test", password = "DemoPassword123!" });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        return client;
+    }
+
+    // Karakteriseringstest: startpris precis under gränsen och med tre decimaler avvisas (A3).
+    [Theory]
+    [InlineData("24.99")]  // ett öre under lägsta startpris
+    [InlineData("25.001")] // tre decimaler
+    public async Task A3_Invalid_start_price_returns_400(string startPrice)
+    {
+        // Arrange
+        var client = await LoginAsSeller();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "API-test: ogiltigt startpris",
+            description = "Skapad av CreateAuctionTests.",
+            startPrice = decimal.Parse(startPrice, CultureInfo.InvariantCulture),
+            endTime = DateTimeOffset.UtcNow.AddDays(7),
+            categoryId = 1
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }
