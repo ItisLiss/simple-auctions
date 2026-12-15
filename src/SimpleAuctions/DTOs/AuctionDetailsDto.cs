@@ -16,7 +16,7 @@ public record AuctionDetailsDto(
     int SellerId,
     int CategoryId,
     string Status,
-    decimal? CurrentPrice,
+    decimal CurrentPrice,
     int? WinnerId,
     decimal? FinalPrice,
     List<Bid> Bids)
@@ -32,7 +32,8 @@ public record AuctionDetailsDto(
             auction.StartTime, auction.EndTime, auction.CancelledAt,
             auction.SellerId, auction.CategoryId,
             Status: status.ToString(),
-            CurrentPrice: highest?.Amount,
+            // Darias gemensamma regel: högsta budet, eller startpriset utan bud (V5, F4)
+            CurrentPrice: WinnerRules.GetCurrentPrice(auction.StartPrice, highest?.Amount),
             WinnerId: WinnerRules.GetWinnerId(status, highest?.BuyerId),
             FinalPrice: WinnerRules.GetFinalPrice(status, highest?.Amount),
             Bids: bids);

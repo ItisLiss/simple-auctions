@@ -1,10 +1,11 @@
+using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Services;
 using SimpleAuctions.UnitTests.TestDoubles;
 
 namespace SimpleAuctions.UnitTests;
 
-// Enhetstester för att lista, filtrera och sortera auktioner (F1–F3, F5–F7, F4 för endTime och startTime).
+// Enhetstester för att lista, filtrera och sortera auktioner (F1–F3, F5–F8, F4 för endTime och startTime).
 // Testdubblar i stället för databas och klocka, så att testerna styr båda.
 public class AuctionListServiceTests
 {
@@ -121,9 +122,9 @@ public class AuctionListServiceTests
     // Sorteringstesterna jämför ordningen som tjänsten ger. status=All så att alla sex är med.
     // Sluttider:  5 (-2 d), 3 (-1 d), 6 (+3 d), 4 (+5 d), 2 (+7 d), 1 (+8 d)
     // Starttider: 5 (-9 d), 3 (-8 d), 4 (-2 d), 2 (-1 d), 6 (-2 h), 1 (+1 d)
-    private static async Task<int[]> GetIdsInOrder(string? status, string? sort, string? order, List<Auction>? auctions = null)
+    private static async Task<int[]> GetIdsInOrder(string? status, string? sort, string? order, List<Auction>? auctions = null, List<BidSummary>? bids = null)
     {
-        var service = new AuctionListService(new FakeAuctionReader(auctions ?? Auctions), new FixedTimeProvider(Now));
+        var service = new AuctionListService(new FakeAuctionReader(auctions ?? Auctions, bidSummaries: bids), new FixedTimeProvider(Now));
         var (result, error) = await service.GetAuctions(status, null, sort, order);
         Assert.Null(error);
         return result.Select(a => a.Id).ToArray();
@@ -190,5 +191,67 @@ public class AuctionListServiceTests
         var (_, error) = await CreateService().GetAuctions(null, null, "endTime", order);
 
         Assert.Equal("Invalid order. Allowed values: asc, desc.", error);
+    }
+
+    // F8: status, aktuellt pris och antal bud. Auktion 2 (pågående, startpris 100) har två bud,
+    // högst 150. Auktion 6 (pågående, startpris 100) har inga bud.
+    private static readonly List<BidSummary> Bids = [new(2, 150m, 2)];
+
+    private static async Task<AuctionListItemDto> GetItem(int id)
+    {
+        var service = new AuctionListService(new FakeAuctionReader(Auctions, bidSummaries: Bids), new FixedTimeProvider(Now));
+        var (auctions, error) = await service.GetAuctions("All");
+        Assert.Null(error);
+        return auctions.Single(a => a.Id == id);
+    }
+
+    [Fact]
+    public async Task F8_Auction_with_bids_shows_status_highest_bid_and_bid_count()
+    {
+        var item = await GetItem(2);
+
+        Assert.Equal("Active", item.Status);
+        Assert.Equal(150m, item.CurrentPrice);
+        Assert.Equal(2, item.BidCount);
+    }
+
+    [Fact]
+    public async Task F8_Auction_without_bids_shows_start_price_and_zero_bids()
+    {
+        // F4: aktuellt pris är startpriset när auktionen saknar bud
+        var item = await GetItem(6);
+
+        Assert.Equal("Active", item.Status);
+        Assert.Equal(100m, item.CurrentPrice);
+        Assert.Equal(0, item.BidCount);
+    }
+
+    [Theory]
+    [InlineData(1, "NotStarted")]
+    [InlineData(3, "Ended")]
+    [InlineData(5, "Cancelled")]    // Avbruten går före avslutad (S5)
+    public async Task F8_Status_is_shown_for_each_auction(int id, string expectedStatus)
+    {
+        var item = await GetItem(id);
+
+        Assert.Equal(expectedStatus, item.Status);
+    }
+
+    // F4: sortering på aktuellt pris och antal bud. Alla sex har startpris 100.
+    // Aktuellt pris: 1, 5, 6 = 100 (inga bud), 3 = 120, 2 = 150, 4 = 300
+    // Antal bud:     1, 5, 6 = 0, 4 = 1, 2 = 2, 3 = 5
+    private static readonly List<BidSummary> SortBids = [new(2, 150m, 2), new(3, 120m, 5), new(4, 300m, 1)];
+
+    [Theory]
+    [InlineData("price", null, new[] { 1, 5, 6, 3, 2, 4 })]    // Standard för price: billigast först. Lika pris efter id (F6)
+    [InlineData("price", "desc", new[] { 4, 2, 3, 1, 5, 6 })]
+    [InlineData("bids", null, new[] { 3, 2, 4, 1, 5, 6 })]     // Standard för bids: flest bud först
+    [InlineData("bids", "asc", new[] { 1, 5, 6, 4, 2, 3 })]
+    [InlineData("PRICE", "DESC", new[] { 4, 2, 3, 1, 5, 6 })]  // F7: skiftlägesokänsligt
+    public async Task F4_F5_Sort_on_current_price_and_bid_count(string sort, string? order, int[] expectedIds)
+    {
+        int[] ids = await GetIdsInOrder("All", sort, order, bids: SortBids);
+
+        Assert.Equal(expectedIds, ids);
     }
 }
