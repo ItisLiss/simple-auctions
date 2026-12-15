@@ -98,6 +98,11 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
         return (sorted.ThenBy(i => i.Id).ToList(), null);
     }
 
+    // Egna auktioner (E3–E7). TDD: tom tills testerna är röda.
+    public Task<(List<AuctionListItemDto> Auctions, string? Error)> GetSellerAuctions(
+        int sellerId, string? status = null, string? categoryId = null, string? sort = null, string? order = null) =>
+        Task.FromResult<(List<AuctionListItemDto>, string?)>(([], null));
+
     private static IOrderedEnumerable<AuctionListItemDto> OrderBy<TKey>(
         IEnumerable<AuctionListItemDto> items, Func<AuctionListItemDto, TKey> key, bool descending) =>
         descending ? items.OrderByDescending(key) : items.OrderBy(key);

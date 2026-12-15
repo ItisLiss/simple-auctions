@@ -11,8 +11,8 @@ public class AuctionListServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
 
-    private static Auction CreateAuction(int id, DateTimeOffset start, DateTimeOffset end, DateTimeOffset? cancelledAt = null, int categoryId = 1) =>
-        new(id, $"Auction {id}", "Description.", 100m, start, end, cancelledAt, SellerId: 1, CategoryId: categoryId);
+    private static Auction CreateAuction(int id, DateTimeOffset start, DateTimeOffset end, DateTimeOffset? cancelledAt = null, int categoryId = 1, int sellerId = 1) =>
+        new(id, $"Auction {id}", "Description.", 100m, start, end, cancelledAt, SellerId: sellerId, CategoryId: categoryId);
 
     // En auktion med varje status, räknat från Now. Kategori 1, utom 3 och 6 som har kategori 5.
     private static readonly List<Auction> Auctions =
@@ -253,5 +253,55 @@ public class AuctionListServiceTests
         int[] ids = await GetIdsInOrder("All", sort, order, bids: SortBids);
 
         Assert.Equal(expectedIds, ids);
+    }
+
+    // Egna auktioner (E3–E5, E7). Auktion 7 ägs av säljare 2, övriga av säljare 1.
+    private static readonly List<Auction> SellerAuctions =
+        [.. Auctions, CreateAuction(7, Now.AddDays(-1), Now.AddDays(2), sellerId: 2)];
+
+    private static AuctionListService CreateSellerService() =>
+        new(new FakeAuctionReader(SellerAuctions), new FixedTimeProvider(Now));
+
+    [Fact]
+    public async Task E3_E4_Seller_sees_own_auctions_in_all_statuses()
+    {
+        var (auctions, error) = await CreateSellerService().GetSellerAuctions(1);
+
+        Assert.Null(error);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5, 6 }, auctions.Select(a => a.Id).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task E3_Seller_does_not_see_other_sellers_auctions()
+    {
+        var (auctions, _) = await CreateSellerService().GetSellerAuctions(2);
+
+        Assert.Equal(new[] { 7 }, auctions.Select(a => a.Id).ToArray());
+    }
+
+    [Fact]
+    public async Task E5_Status_filter_works_for_own_auctions()
+    {
+        var (auctions, error) = await CreateSellerService().GetSellerAuctions(1, "Active");
+
+        Assert.Null(error);
+        Assert.Equal(new[] { 2, 6 }, auctions.Select(a => a.Id).Order().ToArray());
+    }
+
+    [Fact]
+    public async Task E5_Invalid_status_gives_same_error_as_list()
+    {
+        var (_, error) = await CreateSellerService().GetSellerAuctions(1, "Sold");
+
+        Assert.Equal("Invalid status. Allowed values: NotStarted, Active, Ended, Cancelled, All.", error);
+    }
+
+    [Fact]
+    public async Task E7_Seller_without_auctions_gets_empty_list()
+    {
+        var (auctions, error) = await CreateSellerService().GetSellerAuctions(3);
+
+        Assert.Null(error);
+        Assert.Empty(auctions);
     }
 }
