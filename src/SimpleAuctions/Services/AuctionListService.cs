@@ -1,4 +1,5 @@
 using System.Globalization;
+using SimpleAuctions.DTOs;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 using SimpleAuctions.Rules;
@@ -17,7 +18,7 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
     private static readonly string[] OrderValues = ["asc", "desc"];
 
     // Ger antingen auktionerna eller ett felmeddelande (F7), som endpointen gör om till 400
-    public async Task<(List<Auction> Auctions, string? Error)> GetAuctions(string? status, string? categoryId = null, string? sort = null, string? order = null)
+    public async Task<(List<AuctionListItemDto> Auctions, string? Error)> GetAuctions(string? status, string? categoryId = null, string? sort = null, string? order = null)
     {
         // 1. Kontrollera värdena (F7). Inget ignoreras tyst, och skiftläget spelar ingen roll.
 
@@ -72,22 +73,34 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
         }
 
         // Statusen räknas ut enligt S1–S5 med den inskickade klockan
+        DateTimeOffset now = time.GetUtcNow();
         if (wanted is not null)
         {
-            DateTimeOffset now = time.GetUtcNow();
             auctions = auctions
                 .Where(a => AuctionStatusRules.GetStatus(a.StartTime, a.EndTime, a.CancelledAt, now) == wanted)
                 .ToList();
         }
 
-        // 3. Sortera. price och bids sorterar tills vidare på sluttid, tills Darias
-        // gemensamma metod för aktuellt pris finns.
-        Func<Auction, DateTimeOffset> key = sortBy == "startTime" ? a => a.StartTime : a => a.EndTime;
-        var sorted = descending ? auctions.OrderByDescending(key) : auctions.OrderBy(key);
+        // 3. Gör om till listans format (F8), så att aktuellt pris och antal bud finns att sortera på
+        var bids = (await reader.GetBidSummaries()).ToDictionary(b => b.AuctionId);
+        var items = auctions.Select(a => AuctionListItemDto.From(a, bids.GetValueOrDefault(a.Id), now));
+
+        // 4. Sortera (F4, F5)
+        var sorted = sortBy switch
+        {
+            "startTime" => OrderBy(items, i => i.StartTime, descending),
+            "price" => OrderBy(items, i => i.CurrentPrice, descending),
+            "bids" => OrderBy(items, i => i.BidCount, descending),
+            _ => OrderBy(items, i => i.EndTime, descending)
+        };
 
         // F6: lika värden ordnas efter id, stigande, även när riktningen är fallande
-        return (sorted.ThenBy(a => a.Id).ToList(), null);
+        return (sorted.ThenBy(i => i.Id).ToList(), null);
     }
+
+    private static IOrderedEnumerable<AuctionListItemDto> OrderBy<TKey>(
+        IEnumerable<AuctionListItemDto> items, Func<AuctionListItemDto, TKey> key, bool descending) =>
+        descending ? items.OrderByDescending(key) : items.OrderBy(key);
 
     private static string? FindIgnoreCase(string[] allowed, string value) =>
         allowed.FirstOrDefault(a => string.Equals(a, value, StringComparison.OrdinalIgnoreCase));

@@ -55,6 +55,20 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionReader
     }
 
     // A6: kategorierna finns i tabellen categories, som är facit för den fasta listan.
+    public async Task<List<BidSummary>> GetBidSummaries()
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        // En rad per auktion som har bud. Auktioner utan bud kommer inte med.
+        await using var command = new MySqlCommand(
+            "SELECT auction_id, MAX(amount), COUNT(*) FROM bids GROUP BY auction_id;", connection);
+        await using var reader = await command.ExecuteReaderAsync();
+        var summaries = new List<BidSummary>();
+        while (await reader.ReadAsync())
+            summaries.Add(new BidSummary(reader.GetInt32(0), reader.GetDecimal(1), Convert.ToInt32(reader.GetInt64(2))));
+        return summaries;
+    }
+
     public async Task<List<int>> GetCategoryIds()
     {
         await using var connection = new MySqlConnection(connectionString);

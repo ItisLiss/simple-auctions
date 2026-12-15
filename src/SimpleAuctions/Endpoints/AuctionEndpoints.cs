@@ -25,12 +25,14 @@ public static class AuctionEndpoints
             // Status, aktuellt pris, vinnare och slutpris räknas ut i AuctionDetailsDto (S1–S5, V1–V5)
             return Results.Ok(AuctionDetailsDto.From(auction, history, DateTimeOffset.UtcNow));
         });
-        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
+        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository, TimeProvider time) =>
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
+            // Samma tidpunkt för alla kontroller och för starttiden nedan
+            DateTimeOffset now = time.GetUtcNow();
             if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
-                || data.EndTime <= DateTimeOffset.UtcNow || data.EndTime.Year < 1000)
+                || data.EndTime <= now || data.EndTime.Year < 1000)
                 return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
             // A3: startpris minst 25 kr, högst 10 000 000 kr och högst två decimaler
             var startPriceError = AuctionRules.ValidateStartPrice(data.StartPrice);
@@ -42,12 +44,17 @@ public static class AuctionEndpoints
             if (descriptionError is not null)
                 return Results.BadRequest(new { message = descriptionError });
 
+            // A4 och A5: starttid inte i det förflutna, sluttid efter starten, 1 timme till 30 dagar
+            var timesError = AuctionRules.ValidateTimes(data.StartTime, data.EndTime, now);
+            if (timesError is not null)
+                return Results.BadRequest(new { message = timesError });
+
             // A6: kategorin måste finnas i den fasta listan (tabellen categories)
             if (!await repository.CategoryExists(data.CategoryId))
                 return Results.BadRequest(new { message = "Unknown category." });
 
             // A4: utelämnad starttid betyder att auktionen startar direkt
-            var startTime = data.StartTime ?? DateTimeOffset.UtcNow;
+            var startTime = data.StartTime ?? now;
             var auction = await repository.Create(data.Name.Trim(), data.Description, data.StartPrice,
                 startTime, data.EndTime, data.CategoryId, sellerId.Value);
             return Results.Created($"/api/auctions/{auction.Id}", auction);

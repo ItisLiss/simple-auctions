@@ -38,4 +38,33 @@ public static class AuctionRules
 
         return null;
     }
+
+    // A4: en starttid högst så här långt bakåt räknas som "nu", eftersom tiden från
+    // klienten hinner bli lite gammal innan servern tar emot den (L74)
+    public static readonly TimeSpan StartTimeTolerance = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MinimumDuration = TimeSpan.FromHours(1);
+    public static readonly TimeSpan MaximumDuration = TimeSpan.FromDays(30);
+
+    // A4 och A5. Utelämnad starttid betyder att auktionen startar nu.
+    // Klockan skickas in, så att testerna kan bestämma vad klockan är.
+    public static string? ValidateTimes(DateTimeOffset? startTime, DateTimeOffset endTime, DateTimeOffset now)
+    {
+        // A4: en angiven starttid får inte ligga i det förflutna (med marginal)
+        if (startTime is not null && startTime < now - StartTimeTolerance)
+            return "Start time cannot be in the past.";
+
+        DateTimeOffset start = startTime ?? now;
+
+        // A5: sluttiden måste vara senare än starttiden. Kontrolleras före längden,
+        // eftersom "för kort" vore missvisande när sluttiden ligger före starten.
+        if (endTime <= start)
+            return "End time must be after start time.";
+
+        // A5: minst 1 timme och högst 30 dagar, räknat från starttiden. Gränserna är godkända.
+        TimeSpan duration = endTime - start;
+        if (duration < MinimumDuration || duration > MaximumDuration)
+            return "The auction must last at least 1 hour and at most 30 days.";
+
+        return null;
+    }
 }
