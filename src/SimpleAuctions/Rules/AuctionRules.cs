@@ -38,4 +38,18 @@ public static class AuctionRules
 
         return null;
     }
+
+    // A4: en starttid högst så här långt bakåt räknas som "nu", eftersom tiden från
+    // klienten hinner bli lite gammal innan servern tar emot den (L74)
+    public static readonly TimeSpan StartTimeTolerance = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MinimumDuration = TimeSpan.FromHours(1);
+    public static readonly TimeSpan MaximumDuration = TimeSpan.FromDays(30);
+
+    // A4 och A5. Utelämnad starttid betyder att auktionen startar nu.
+    // Klockan skickas in, så att testerna kan bestämma vad klockan är.
+    public static string? ValidateTimes(DateTimeOffset? startTime, DateTimeOffset endTime, DateTimeOffset now)
+    {
+        // Tom i det röda steget, så att testerna bygger och faller på sina assert
+        return null;
+    }
 }
