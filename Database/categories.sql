@@ -1,0 +1,2 @@
+-- Kategorierna (A6) för produktionsdatabasen. Körs vid varje deploy, efter script.sql.
+-- Tom i det röda steget, så att testet faller på sin assert.
