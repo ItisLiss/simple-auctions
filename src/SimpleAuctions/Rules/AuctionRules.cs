@@ -49,7 +49,22 @@ public static class AuctionRules
     // Klockan skickas in, så att testerna kan bestämma vad klockan är.
     public static string? ValidateTimes(DateTimeOffset? startTime, DateTimeOffset endTime, DateTimeOffset now)
     {
-        // Tom i det röda steget, så att testerna bygger och faller på sina assert
+        // A4: en angiven starttid får inte ligga i det förflutna (med marginal)
+        if (startTime is not null && startTime < now - StartTimeTolerance)
+            return "Start time cannot be in the past.";
+
+        DateTimeOffset start = startTime ?? now;
+
+        // A5: sluttiden måste vara senare än starttiden. Kontrolleras före längden,
+        // eftersom "för kort" vore missvisande när sluttiden ligger före starten.
+        if (endTime <= start)
+            return "End time must be after start time.";
+
+        // A5: minst 1 timme och högst 30 dagar, räknat från starttiden. Gränserna är godkända.
+        TimeSpan duration = endTime - start;
+        if (duration < MinimumDuration || duration > MaximumDuration)
+            return "The auction must last at least 1 hour and at most 30 days.";
+
         return null;
     }
 }
