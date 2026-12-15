@@ -62,12 +62,12 @@ jobs:
 
       - name: Bygg och pusha API-imagen
         run: |
-          docker build -t ghcr.io/itisliss/simple-auctions-api:latest .
+          docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t ghcr.io/itisliss/simple-auctions-api:latest .
           docker push ghcr.io/itisliss/simple-auctions-api:latest
 
       - name: Bygg och pusha databasimagen
         run: |
-          docker build -t ghcr.io/itisliss/simple-auctions-db:latest Database
+          docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t ghcr.io/itisliss/simple-auctions-db:latest Database
           docker push ghcr.io/itisliss/simple-auctions-db:latest
 
   migrate:
