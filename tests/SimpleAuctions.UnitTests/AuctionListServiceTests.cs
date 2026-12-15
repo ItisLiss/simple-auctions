@@ -122,9 +122,9 @@ public class AuctionListServiceTests
     // Sorteringstesterna jämför ordningen som tjänsten ger. status=All så att alla sex är med.
     // Sluttider:  5 (-2 d), 3 (-1 d), 6 (+3 d), 4 (+5 d), 2 (+7 d), 1 (+8 d)
     // Starttider: 5 (-9 d), 3 (-8 d), 4 (-2 d), 2 (-1 d), 6 (-2 h), 1 (+1 d)
-    private static async Task<int[]> GetIdsInOrder(string? status, string? sort, string? order, List<Auction>? auctions = null)
+    private static async Task<int[]> GetIdsInOrder(string? status, string? sort, string? order, List<Auction>? auctions = null, List<BidSummary>? bids = null)
     {
-        var service = new AuctionListService(new FakeAuctionReader(auctions ?? Auctions), new FixedTimeProvider(Now));
+        var service = new AuctionListService(new FakeAuctionReader(auctions ?? Auctions, bidSummaries: bids), new FixedTimeProvider(Now));
         var (result, error) = await service.GetAuctions(status, null, sort, order);
         Assert.Null(error);
         return result.Select(a => a.Id).ToArray();
@@ -235,5 +235,23 @@ public class AuctionListServiceTests
         var item = await GetItem(id);
 
         Assert.Equal(expectedStatus, item.Status);
+    }
+
+    // F4: sortering på aktuellt pris och antal bud. Alla sex har startpris 100.
+    // Aktuellt pris: 1, 5, 6 = 100 (inga bud), 3 = 120, 2 = 150, 4 = 300
+    // Antal bud:     1, 5, 6 = 0, 4 = 1, 2 = 2, 3 = 5
+    private static readonly List<BidSummary> SortBids = [new(2, 150m, 2), new(3, 120m, 5), new(4, 300m, 1)];
+
+    [Theory]
+    [InlineData("price", null, new[] { 1, 5, 6, 3, 2, 4 })]    // Standard för price: billigast först. Lika pris efter id (F6)
+    [InlineData("price", "desc", new[] { 4, 2, 3, 1, 5, 6 })]
+    [InlineData("bids", null, new[] { 3, 2, 4, 1, 5, 6 })]     // Standard för bids: flest bud först
+    [InlineData("bids", "asc", new[] { 1, 5, 6, 4, 2, 3 })]
+    [InlineData("PRICE", "DESC", new[] { 4, 2, 3, 1, 5, 6 })]  // F7: skiftlägesokänsligt
+    public async Task F4_F5_Sort_on_current_price_and_bid_count(string sort, string? order, int[] expectedIds)
+    {
+        int[] ids = await GetIdsInOrder("All", sort, order, bids: SortBids);
+
+        Assert.Equal(expectedIds, ids);
     }
 }
