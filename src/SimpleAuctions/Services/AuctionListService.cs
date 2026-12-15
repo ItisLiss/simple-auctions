@@ -81,19 +81,26 @@ public class AuctionListService(IAuctionReader reader, TimeProvider time)
                 .ToList();
         }
 
-        // 3. Sortera. price och bids sorterar tills vidare på sluttid, tills Darias
-        // gemensamma metod för aktuellt pris finns.
-        Func<Auction, DateTimeOffset> key = sortBy == "startTime" ? a => a.StartTime : a => a.EndTime;
-        var sorted = descending ? auctions.OrderByDescending(key) : auctions.OrderBy(key);
+        // 3. Gör om till listans format (F8), så att aktuellt pris och antal bud finns att sortera på
+        var bids = (await reader.GetBidSummaries()).ToDictionary(b => b.AuctionId);
+        var items = auctions.Select(a => AuctionListItemDto.From(a, bids.GetValueOrDefault(a.Id), now));
+
+        // 4. Sortera (F4, F5)
+        var sorted = sortBy switch
+        {
+            "startTime" => OrderBy(items, i => i.StartTime, descending),
+            "price" => OrderBy(items, i => i.CurrentPrice, descending),
+            "bids" => OrderBy(items, i => i.BidCount, descending),
+            _ => OrderBy(items, i => i.EndTime, descending)
+        };
 
         // F6: lika värden ordnas efter id, stigande, även när riktningen är fallande
-        // F8: varje auktion visas med status, aktuellt pris och antal bud
-        var bids = (await reader.GetBidSummaries()).ToDictionary(b => b.AuctionId);
-        var items = sorted.ThenBy(a => a.Id)
-            .Select(a => AuctionListItemDto.From(a, bids.GetValueOrDefault(a.Id), now))
-            .ToList();
-        return (items, null);
+        return (sorted.ThenBy(i => i.Id).ToList(), null);
     }
+
+    private static IOrderedEnumerable<AuctionListItemDto> OrderBy<TKey>(
+        IEnumerable<AuctionListItemDto> items, Func<AuctionListItemDto, TKey> key, bool descending) =>
+        descending ? items.OrderByDescending(key) : items.OrderBy(key);
 
     private static string? FindIgnoreCase(string[] allowed, string value) =>
         allowed.FirstOrDefault(a => string.Equals(a, value, StringComparison.OrdinalIgnoreCase));
