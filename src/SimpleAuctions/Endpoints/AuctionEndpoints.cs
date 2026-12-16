@@ -42,9 +42,11 @@ public static class AuctionEndpoints
             if (sellerId is null) return Results.Unauthorized();
             // Samma tidpunkt för alla kontroller och för starttiden nedan
             DateTimeOffset now = time.GetUtcNow();
-            if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
-                || data.EndTime <= now || data.EndTime.Year < 1000)
-                return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
+            // A1: namnet är obligatoriskt och högst 200 tecken efter trimning.
+            // Sluttiden kontrolleras av ValidateTimes nedan (A5).
+            var nameError = AuctionRules.ValidateName(data.Name);
+            if (nameError is not null)
+                return Results.BadRequest(new { message = nameError });
             // A3: startpris minst 25 kr, högst 10 000 000 kr och högst två decimaler
             var startPriceError = AuctionRules.ValidateStartPrice(data.StartPrice);
             if (startPriceError is not null)
