@@ -170,6 +170,11 @@ Gäller `GET /api/users/me/auctions`. Användaren ser de auktioner som hen själ
 | Starttid 1 minut bakåt | Godkänt, räknas som nu | A4 |
 | Starttid 1 minut och 1 sekund bakåt | Avvisas med 400 | A4 |
 | Sluttid lika med eller före starttiden | Avvisas med 400 och eget meddelande | A5 |
+| Namn med exakt 200 tecken | Godkänt | A1 |
+| Namn med 201 tecken | Avvisas med 400 och eget meddelande | A1 |
+| Namn som saknas, är tomt eller bara har blanksteg | Avvisas med 400 och eget meddelande | A1 |
+| Namn med blanksteg runt (`"  Lampa  "`) | Godkänt och sparas som `Lampa` | A1 |
+| Namn med 200 tecken plus blanksteg runt | Godkänt, blankstegen räknas inte | A1 |
 | Mina auktioner utan inloggning | Nekas med 401 | E2 |
 | Mina auktioner utan filter | Alla egna auktioner, även avslutade och avbrutna | E4 |
 | Mina auktioner visar inte andras auktioner | Bara auktioner där jag är säljare | E3 |
