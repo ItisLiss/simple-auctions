@@ -24,6 +24,12 @@ public static class AuctionRules
         return null;
     }
 
+    public const int MaximumNameLength = 200;
+
+    // A1: namn är obligatoriskt, 1–200 tecken efter att blanksteg runt tagits bort.
+    // TDD: tom tills testerna är röda.
+    public static string? ValidateName(string? name) => null;
+
     public const int MaximumDescriptionLength = 2000;
 
     public static string? ValidateDescription(string? description)
