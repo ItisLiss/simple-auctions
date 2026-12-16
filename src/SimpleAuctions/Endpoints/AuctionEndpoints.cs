@@ -17,6 +17,17 @@ public static class AuctionEndpoints
             if (error is not null) return Results.BadRequest(new { message = error });
             return Results.Ok(auctions);
         });
+        // Egna auktioner (E1–E7). Säljaren tas från sessionen (E3, A7), aldrig från adressen.
+        // Ligger här och inte i UserEndpoints, eftersom den använder AuctionListService.
+        app.MapGet("/api/users/me/auctions", async (string? status, string? categoryId, string? sort, string? order,
+            HttpContext context, AuctionListService list) =>
+        {
+            int? sellerId = context.Session.GetInt32("UserId");
+            if (sellerId is null) return Results.Unauthorized();   // E2
+            var (auctions, error) = await list.GetSellerAuctions(sellerId.Value, status, categoryId, sort, order);
+            if (error is not null) return Results.BadRequest(new { message = error });   // E5, F7
+            return Results.Ok(auctions);   // E7: tom lista ger 200 med []
+        });
         group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
         {
             var auction = await auctions.GetById(id);
