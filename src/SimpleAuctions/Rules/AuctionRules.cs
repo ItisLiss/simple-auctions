@@ -24,6 +24,21 @@ public static class AuctionRules
         return null;
     }
 
+    public const int MaximumNameLength = 200;
+
+    public static string? ValidateName(string? name)
+    {
+        // A1: obligatoriskt. Saknat (null) och bara blanksteg räknas som tomt.
+        if (string.IsNullOrWhiteSpace(name))
+            return "Name is required.";
+
+        // A1: längden räknas efter att blanksteg runt tagits bort. Exakt 200 är godkänt.
+        if (name.Trim().Length > MaximumNameLength)
+            return $"Name must be at most {MaximumNameLength} characters.";
+
+        return null;
+    }
+
     public const int MaximumDescriptionLength = 2000;
 
     public static string? ValidateDescription(string? description)
