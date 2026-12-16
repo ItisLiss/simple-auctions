@@ -92,6 +92,19 @@ public class AccessTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // Karaktäriseringstest: mina auktioner utan inloggning ska nekas med 401 (E2)
+    [Fact]
+    public async Task E2_My_auctions_when_not_logged_in_returns_401()
+    {
+        // Arrange: ny klient utan sessionscookie
+        var client = CreateClientWithFakeDatabase();
+
+        // Act: försöker hämta mina auktioner
+        var response = await client.GetAsync("/api/users/me/auctions");
+        // Assert
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     // Hjälpmetod: skapar en klient med påhittad anslutningssträng, så att repositories kan skapas även i CI.
     // Anslutningen används aldrig, eftersom endpointerna svarar 401 innan databasen anropas.
     private HttpClient CreateClientWithFakeDatabase() =>
