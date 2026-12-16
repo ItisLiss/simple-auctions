@@ -10,7 +10,7 @@ public class AccessTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
 
-    // Karaktäriseringstest: hämta inloggad användare utan inloggning ska nekas med 401 (U6).
+    // Karakteriseringstest: hämta inloggad användare utan inloggning ska nekas med 401 (U6).
     // Automatiserad version av K05 steg 4.
     [Fact]
     public async Task U6_Get_current_user_when_not_logged_in_returns_401()
@@ -25,7 +25,7 @@ public class AccessTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // Karaktäriseringstest: hämta en användare utan inloggning ska nekas med 401.
+    // Karakteriseringstest: hämta en användare utan inloggning ska nekas med 401.
     [Fact]
     public async Task Get_user_when_not_logged_in_returns_401()
     {
@@ -39,7 +39,7 @@ public class AccessTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // Karaktäriseringstest: bud utan inloggning ska nekas med 401.
+    // Karakteriseringstest: bud utan inloggning ska nekas med 401.
     [Fact]
     public async Task Bid_when_not_logged_in_returns_401()
     {
@@ -53,7 +53,7 @@ public class AccessTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // Karaktäriseringstest: skapa auktion utan inloggning ska nekas med 401.
+    // Karakteriseringstest: skapa auktion utan inloggning ska nekas med 401.
     [Fact]
     public async Task Create_auction_when_not_logged_in_returns_401()
     {
@@ -92,7 +92,7 @@ public class AccessTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // Karaktäriseringstest: mina auktioner utan inloggning ska nekas med 401 (E2)
+    // Karakteriseringstest: mina auktioner utan inloggning ska nekas med 401 (E2)
     [Fact]
     public async Task E2_My_auctions_when_not_logged_in_returns_401()
     {

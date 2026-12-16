@@ -7,7 +7,7 @@ namespace SimpleAuctions.ApiTests;
 public class AuthTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
-     // Karaktäriseringstest av U6: redan utloggad ger också 204. Automatiserad version av K06.
+     // Karakteriseringstest av U6: redan utloggad ger också 204. Automatiserad version av K06.
     [Fact]
     public async Task U6_Logout_when_not_logged_in_returns_204()
     {
