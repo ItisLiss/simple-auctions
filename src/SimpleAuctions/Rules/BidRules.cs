@@ -11,7 +11,7 @@ public static class BidRules
 
             
         if (amount > 10_000_000m)
-            return "Amount must be at most 10 000 000.";
+            return "Amount must be at most 10 000 000 SEK.";
 
         if (decimal.Round(amount, 2) != amount)
             return "Amount must have at most two decimal places.";
