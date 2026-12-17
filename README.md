@@ -48,6 +48,42 @@ dotnet test -m:1
 
 Hela flödet kan också köras i Postman med `tests/postman/simple-auctions-grupp.postman_collection.json` (89 anrop, 182 kontroller). Hur den importeras och körs står i [tests/postman/README.md](tests/postman/README.md). Testdatabasen ska ha seed från samma dygn, eftersom seed-tiderna är relativa.
 
+## Docker och driftsättning
+
+### Köra med Docker lokalt
+
+`docker compose` startar API:et och en MySQL-databas med schema och seed-data. Lösenorden ligger i en `.env`-fil som inte checkas in:
+
+```bash
+cp .env.example .env    # byt värdena i .env
+docker compose up --build
+```
+
+API:et svarar på `http://localhost:5050` och databasen på port 3307. Databasimagen (`Database/Dockerfile`) kör `script.sql` och `seed.sql` vid första start.
+
+### Det driftsatta API:et
+
+API:et körs på Render: <https://simple-auctions-api-latest.onrender.com/api/auctions>
+
+- Render kör API-imagen `ghcr.io/itisliss/simple-auctions-api:latest` från GitHub Container Registry.
+- Tabellerna ligger i skolans MySQL-databas `user11`. Anslutningen är en miljövariabel i Render och finns inte i repot.
+- Produktionen har ingen seed-data, bara schemat och kategorierna. Admin-kontot är skapat för hand (K26).
+- Gratisnivån stänger av tjänsten efter 15 minuter utan trafik. Första anropet efter en paus kan ta upp till en minut.
+
+### Pipeline
+
+| Workflow | Körs när | Jobb |
+| --- | --- | --- |
+| `ci.yml` | PR och push till `dev` och `main` | Bygger, kör alla tester mot MySQL 8.0 med seed och bygger Docker-imagen |
+| `deploy.yml` | Push till `main`, eller Run workflow | `test` → `deploy` och `migrate` → `render` |
+
+- **`test`:** samma tester som i CI. Inget går vidare om något test är rött.
+- **`deploy`:** bygger API- och databasimagen och pushar dem till GHCR.
+- **`migrate`:** kör `script.sql` (utan `CREATE DATABASE` och `USE`) och `categories.sql` mot `user11`.
+- **`render`:** anropar Renders deploy hook, så att Render startar den nya imagen.
+
+Uppgifterna till produktionsdatabasen och deploy hooken finns bara som GitHub Secrets. De ligger bara i jobben `migrate` och `render`, aldrig i `test`, eftersom `TestDatabase.Reset()` tillåts när `CI=true`.
+
 ## Manuell testning med curl
 
 Spara alltid cookiefiler i mappen `cookies/`. Mappen ignoreras av git, så inloggningssessioner hamnar aldrig i repot. En cookiefil som sparas av någon annanstans skyddas inte.
@@ -149,6 +185,15 @@ Ansvarsområdena står i [docs/testplan.md](docs/testplan.md), avsnitt 6. Alla h
 - **Egna auktioner (E1–E7):** `GET /api/users/me/auctions`.
 - **CI:** MySQL-tjänsten och schemat i CI.
 - **Tester:** enhets- och integrationstester, Postman före och efter varje ändring, testtäckning med coverlet (L108) och gruppens Postman-helhetstest i `tests/postman/`. Allt loggat i [docs/testlogg/Lisette-testlogg.md](docs/testlogg/Lisette-testlogg.md).
+
+### Kim
+
+- **Användare och inloggning (U1, U5, U6, U8, U9):** registrering med användarnamn och kantfall för längd och tecken, inloggning med e-post eller användarnamn, utloggning, och admin som avbryter en auktion (404, 409 och 204) med TDD.
+- **Åtkomst (U2–U7, E2):** API-tester för vad som kräver inloggning (401), vad som kräver admin (403) och vad som är öppet utan inloggning (U3).
+- **API-tester:** `WebApplicationFactory`-tester för registrering, inloggning, åtkomst, admin, skapa auktion (A1–A3, A6) och egna auktioner (E2, E3, E7). Karakteriseringstester visades röda med en tillfällig feländring innan de committades.
+- **CI:** första `ci.yml`, testerna mot testdatabasen med `-m:1`, uppdaterade actions, lösenord som GitHub Secrets och MySQL 8.0 som i produktionen.
+- **Docker och deploy:** Dockerfile för API:et, databasimage och `docker compose`, `deploy.yml` med `test`, `deploy`, `migrate` och `render`, tabellerna i `user11` och API:et på Render.
+- **Tester:** manuella tester i Postman och curl, utforskande tester efter schemaändringar och alla pipelinekörningar. Allt loggat i [docs/testlogg/Kim-testlogg.md](docs/testlogg/Kim-testlogg.md).
 
 ## Avgränsning
 
