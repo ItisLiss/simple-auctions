@@ -67,4 +67,20 @@ public class BidRulesTests
 
         Assert.NotNull(result);
     }
+    
+    [Fact]
+    public void B4_Amount_above_maximum_is_rejected()
+    {
+        string? error = BidRules.Validate(10_000_000.01m);
+
+        Assert.Equal("Amount must be at most 10 000 000.", error);
+    }
+
+    [Fact]
+    public void B4_Amount_at_maximum_is_accepted()
+    {
+        string? error = BidRules.Validate(10_000_000.00m);
+
+        Assert.Null(error);
+    }
 }
