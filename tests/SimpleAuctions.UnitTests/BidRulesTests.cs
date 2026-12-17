@@ -73,7 +73,7 @@ public class BidRulesTests
     {
         string? error = BidRules.Validate(10_000_000.01m);
 
-        Assert.Equal("Amount must be at most 10 000 000.", error);
+         Assert.Equal("Amount must be at most 10 000 000 SEK.", error);
     }
 
     [Fact]
