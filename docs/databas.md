@@ -144,17 +144,20 @@ dotnet test tests/SimpleAuctions.IntegrationTests
 
 Varje test återställer databasen **innan** det körs, inte efter. Efter körningen innehåller `simple_auctions_test` därför seed-datan (5 kategorier, 4 användare, auktion 1–7 och 9 bud) **plus det som det sist körda testet har lagt in**, till exempel auktionen "Umbrella" med starttid 2030-01-01. Nya rader får id efter de tidigare, eftersom `DELETE` inte nollställer AUTO_INCREMENT.
 
-## 6. Inför deploy (produktionsdatabasen)
+## 6. Produktionsdatabasen (`user11`)
 
-Att koppla upp projektet mot Render görs av Kim. Det här är det som rör databasen.
+Produktionen använder skolans molndatabas `user11`. Kim har satt upp deployen. Det här är det som rör databasen.
 
-- **Kör aldrig `Database/seed.sql` i produktion.** Den skapar testanvändare och en admin med det kända lösenordet `DemoPassword123!`. Produktionen ska bara ha schemat (`Database/script.sql`) och kategorierna.
-- **Kategorierna behövs ändå.** Auktioner måste ha en kategori (A6), och de fem kategorierna ligger i början av `seed.sql`. Kör bara `INSERT INTO categories ...` därifrån, eller gör ett eget skript för det.
-- **`script.sql` har det hårdkodade namnet `simple_auctions`** (`CREATE DATABASE` och `USE`). Heter produktionsdatabasen något annat behöver de raderna ändras eller tas bort.
-- **Render har ingen färdig MySQL-tjänst** (bara PostgreSQL, kontrollera Renders aktuella utbud). MySQL behöver köras som en egen tjänst eller hos en annan leverantör.
-- **Anslutningssträngen sätts som miljövariabel** `ConnectionStrings__AuctionDatabase` på Render, som i CI. Lösenordet ska vara ett nytt och starkt, inte `kurslosenord`, och läggas som secret.
-- **Databasanvändaren ska bara ha SELECT, INSERT, UPDATE och DELETE** (minsta behörighet), som `auctionuser` lokalt.
-- **Testerna kan inte tömma produktionsdatabasen.** `TestDatabase.Reset()` stoppar om databasens namn inte slutar på `_test`, utom i CI (`CI=true`).
+- **Schemat skapas av jobbet `migrate`** i `deploy.yml`. Det kör `Database/script.sql` utan raderna `CREATE DATABASE` och `USE`, eftersom databasen redan finns och heter `user11`.
+- **Molndatabasen använder port 3366**, inte standardporten 3306. Ändra inte porten till 3306 vid felsökning.
+- **Kategorierna läggs in med `Database/categories.sql`** av jobbet `migrate`, efter schemat och inte med seed (#66). Filen använder `INSERT IGNORE`, så den tål att köras vid varje deploy (L90).
+- **Kör aldrig `Database/seed.sql` i produktion.** Den skapar testanvändare och en admin med det kända lösenordet `DemoPassword123!`.
+- **Det finns ingen admin från seed.** En admin skapas genom att registrera ett konto med `POST /api/users` och sedan köra `UPDATE users SET is_admin = TRUE WHERE username = '…';` i MySQL (K26). Utan admin går det inte att testa att avbryta en auktion (U5) mot produktionen.
+- **Schemaändringar når inte produktionen av sig själva.** `CREATE TABLE IF NOT EXISTS` hoppar över tabeller som redan finns, så nya kolumner kräver en egen `ALTER TABLE`.
+- **Adress, användare och lösenord finns bara som GitHub Secrets** (`PROD_DB_HOST`, `PROD_DB_USER`, `PROD_DB_PASSWORD`). De skrivs aldrig in i repot, i testloggar eller i PR:er.
+- **API:et får anslutningen via miljövariabeln `ConnectionStrings__AuctionDatabase`**, som i CI. Deployen pushar imagen `ghcr.io/itisliss/simple-auctions-api` till GHCR, och Render kör den med anslutningen som miljövariabel. När deploy hook-PR:en är mergad startar jobbet `render` den nya imagen automatiskt.
+- **Minsta behörighet gäller inte fullt ut i produktionen.** Lokalt har `auctionuser` bara SELECT, INSERT, UPDATE och DELETE. I produktionen kör `migrate` `CREATE TABLE` med användaren i `PROD_DB_USER`, så den användaren behöver mer behörighet. Ett eget konto för API:et med bara de fyra rättigheterna vore säkrare (teknisk skuld).
+- **Testerna kan inte tömma produktionsdatabasen.** `TestDatabase.Reset()` stoppar om databasens namn inte slutar på `_test`, utom i CI (`CI=true`). Därför finns produktionsuppgifterna bara i jobbet `migrate`, inte i testjobbet.
 
 ## Felsökning
 

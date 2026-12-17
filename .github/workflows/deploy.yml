@@ -81,6 +81,9 @@ jobs:
       - name: Skapa tabellerna i molndatabasen
         run: grep -v -E '^(CREATE DATABASE|USE )' Database/script.sql | mysql -h ${{ secrets.PROD_DB_HOST }} -P 3366 -u ${{ secrets.PROD_DB_USER }} -p${{ secrets.PROD_DB_PASSWORD }} user11
 
+      - name: Lägg in kategorierna i molndatabasen
+        run: mysql -h ${{ secrets.PROD_DB_HOST }} -P 3366 -u ${{ secrets.PROD_DB_USER }} -p${{ secrets.PROD_DB_PASSWORD }} user11 < Database/categories.sql
+
   render:
     needs: [deploy, migrate]
     runs-on: ubuntu-latest
