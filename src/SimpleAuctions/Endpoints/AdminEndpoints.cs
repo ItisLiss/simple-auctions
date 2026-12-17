@@ -7,7 +7,6 @@ public static class AdminEndpoints
     public static void MapAdminEndpoints(this WebApplication app)
     {
         // Avbryta auktion (U5). Endast admin (U4). Ger 401, 403, 404, 409 eller 204.
-        // TDD: test för att auktionen faktiskt blir avbruten (204) läggs till när API-testerna kan återställa databasen.
         app.MapPost("/api/auctions/{id:int}/cancel", async (int id, HttpContext context,
             UserRepository users, AuctionRepository auctions) =>
         {
