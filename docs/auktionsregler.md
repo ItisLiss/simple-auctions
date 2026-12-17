@@ -200,11 +200,12 @@ Den första genomläsningen av startkoden gjordes 2026-11-30. Avsnittet är uppd
 | Regel | Startkoden 2026-11-30 | Nu | Verifierat i |
 | --- | --- | --- | --- |
 | B2 | Bud togs emot även efter sluttiden | `BidRules.ValidateStatus` avvisar bud på auktioner som inte är `Active` (409) | `BidRulesTests`, Kims API-test `B2_Bid_on_ended_auction_returns_409` i `BidTests`, helhetstestet mapp 06 och 08 |
-| B3 | Säljaren kunde buda på sin egen auktion | `BidRules.ValidateBidder` (403) | `BidRulesTests`, `B3_Seller_bid_on_own_auction_returns_403` i `BidTests`, helhetstestet mapp 06 |
+| B3 | Säljaren kunde buda på sin egen auktion | `BidRules.ValidateBidder` (403) | `BidRulesTests`, Kims API-test `B3_Seller_bid_on_own_auction_returns_403` i `BidTests`, helhetstestet mapp 06 |
 | B4 | 0 och negativa belopp godkändes | `BidRules.Validate` avvisar belopp som inte är större än 0 (400) | `BidRulesTests`, helhetstestet "Bud på 0 kr (B4)" |
-| B5, B6 | Ingen kontroll mot startpris eller tidigare bud | `BidRules.ValidateAmount` (409) | `BidRulesTests`, `B5_First_bid_below_start_price_returns_409` och `B6_Bid_below_highest_bid_plus_10_returns_409` i `BidTests`, helhetstestet mapp 06 |
+| B5, B6 | Ingen kontroll mot startpris eller tidigare bud | `BidRules.ValidateAmount` (409) | `BidRulesTests`, Kims API-test `B5_First_bid_below_start_price_returns_409` och `B6_Bid_below_highest_bid_plus_10_returns_409` i `BidTests`, helhetstestet mapp 06 |
 | A1–A6 | Beskrivning, startpris, starttid och kategori saknades, och namnet kontrollerades med ett gemensamt meddelande | `AuctionRules` med ett meddelande per regel (400) | Enhetstester och Postman L37–L107, Kims API-tester (#58, #62) |
 | S1, S5 | Ej påbörjad och avbruten saknades | `AuctionStatusRules.GetStatus` och `cancelled_at` | L47–L48, Kims API-test (#63) |
+| U7 | "Mina bud" svarade alltid med en tom lista | `BidRepository.GetByBuyer` och `MyBidRules.GetResult`: en rad per auktion med högsta egna bud, senaste först, och resultatet `Leading`, `Outbid`, `Won` eller `Lost`. Avbruten auktion ger `Lost` (V4) | Kims `MyBidRulesTests`, `BidRepositoryTests` och `MyBidsTests` (#81, K35), helhetstestet mapp 06, 07 och 08 (L115) |
 | U4 | Admin-roll saknades | `users.is_admin`, som inte kan sättas via API:et | Kims API-test `U4_Register_with_isAdmin_true_does_not_give_admin` (#78, K34), helhetstestet "isAdmin i registreringen ger inte admin (U4)" (L110) |
 
 ### Kvar
@@ -214,7 +215,6 @@ Den första genomläsningen av startkoden gjordes 2026-11-30. Avsnittet är uppd
 | B4 | **Maxbeloppet 10 000 000 kr kontrolleras inte.** Ett bud på 20 000 000 kr gav 201 (L113). | `Rules/BidRules.cs`, `Validate` |
 | B4 | Kolumnen `amount` är `DECIMAL(12,2)`. Ett belopp över 9 999 999 999,99 ger troligen ett databasfel (500) i stället för 400. Inte testat. | `Database/script.sql` |
 | B10 | Kontroll och insättning sker inte i en transaktion, så två samtidiga bud kan båda godkännas. | `Repositories/BidRepository.cs`, `Create` |
-| U7 | `GET /api/users/me/bids` kräver inloggning men svarar alltid med en tom lista. | `Endpoints/UserEndpoints.cs` |
 | Alla | Tom eller ogiltig JSON ger 500 i stället för 400, eftersom felet uppstår innan vår kod körs (D01, D09). | Hela API:et |
 
 ### Stämmer med reglerna

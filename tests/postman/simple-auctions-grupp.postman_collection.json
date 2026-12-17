@@ -2665,6 +2665,85 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Logga in buyer igen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"buyer\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mina bud: seed och den nya auktionen (U7)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Varje auktion visas en gång\", () => { const ids = pm.response.json().map(a => a.auctionId); pm.expect(new Set(ids).size).to.eql(ids.length); });",
+                  "pm.test(\"Senaste budet först: {{auctionId}} överst\", () => pm.expect(pm.response.json()[0].auctionId).to.eql(Number(pm.collectionVariables.get(\"auctionId\"))));",
+                  "pm.test(\"Auktion {{auctionId}}: status Active, result Outbid, myHighestBid 100\", () => { const row = pm.response.json().find(a => a.auctionId === Number(pm.collectionVariables.get(\"auctionId\"))); pm.expect(row).to.not.eql(undefined); pm.expect(row.status).to.eql(\"Active\"); pm.expect(row.result).to.eql(\"Outbid\"); pm.expect(row.myHighestBid).to.eql(100); });",
+                  "pm.test(\"Auktion 1: status Active, result Leading, myHighestBid 120\", () => { const row = pm.response.json().find(a => a.auctionId === 1); pm.expect(row).to.not.eql(undefined); pm.expect(row.status).to.eql(\"Active\"); pm.expect(row.result).to.eql(\"Leading\"); pm.expect(row.myHighestBid).to.eql(120); });",
+                  "pm.test(\"Auktion 3: status Ended, result Won, myHighestBid 70\", () => { const row = pm.response.json().find(a => a.auctionId === 3); pm.expect(row).to.not.eql(undefined); pm.expect(row.status).to.eql(\"Ended\"); pm.expect(row.result).to.eql(\"Won\"); pm.expect(row.myHighestBid).to.eql(70); });",
+                  "pm.test(\"Auktion 4: status Ended, result Lost, myHighestBid 25\", () => { const row = pm.response.json().find(a => a.auctionId === 4); pm.expect(row).to.not.eql(undefined); pm.expect(row.status).to.eql(\"Ended\"); pm.expect(row.result).to.eql(\"Lost\"); pm.expect(row.myHighestBid).to.eql(25); });",
+                  "pm.test(\"Auktion 5: status Cancelled, result Lost\", () => { const row = pm.response.json().find(a => a.auctionId === 5); pm.expect(row).to.not.eql(undefined); pm.expect(row.status).to.eql(\"Cancelled\"); pm.expect(row.result).to.eql(\"Lost\"); });",
+                  "// Seed-auktionerna ska komma i den här ordningen. Andra auktioner kan ligga emellan.",
+                  "pm.test(\"Ordning [1, 5, 3, 4]\", () => { const seed = [1, 5, 3, 4]; const ids = pm.response.json().map(a => a.auctionId).filter(id => seed.includes(id)); pm.expect(ids).to.eql(seed); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "bids"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -2998,6 +3077,38 @@
                 "users",
                 "me",
                 "auctions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Användare utan bud får en tom lista (U7)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"listan har 0 st\", () => pm.expect(pm.response.json().length).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "bids"
               ]
             }
           },
@@ -3390,6 +3501,38 @@
                   "language": "json"
                 }
               }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mina bud efter avbrottet: visas men inte som vunnen (U7, V4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Auktion {{auctionId}}: status Cancelled, result Lost, myHighestBid 100\", () => { const row = pm.response.json().find(a => a.auctionId === Number(pm.collectionVariables.get(\"auctionId\"))); pm.expect(row).to.not.eql(undefined); pm.expect(row.status).to.eql(\"Cancelled\"); pm.expect(row.result).to.eql(\"Lost\"); pm.expect(row.myHighestBid).to.eql(100); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "bids"
+              ]
             }
           },
           "response": []
