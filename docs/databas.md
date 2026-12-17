@@ -150,7 +150,7 @@ Produktionen använder skolans molndatabas `user11`. Kim har satt upp deployen. 
 
 - **Schemat skapas av jobbet `migrate`** i `deploy.yml`. Det kör `Database/script.sql` utan raderna `CREATE DATABASE` och `USE`, eftersom databasen redan finns och heter `user11`.
 - **Molndatabasen använder port 3366**, inte standardporten 3306. Ändra inte porten till 3306 vid felsökning.
-- **Kategorierna läggs in med `Database/categories.sql`**, inte med seed (läggs till i `migrate` med #66). Filen använder `INSERT IGNORE`, så den tål att köras vid varje deploy (L90).
+- **Kategorierna läggs in med `Database/categories.sql`** av jobbet `migrate`, efter schemat och inte med seed (#66). Filen använder `INSERT IGNORE`, så den tål att köras vid varje deploy (L90).
 - **Kör aldrig `Database/seed.sql` i produktion.** Den skapar testanvändare och en admin med det kända lösenordet `DemoPassword123!`.
 - **Det finns ingen admin från seed.** En admin skapas genom att registrera ett konto med `POST /api/users` och sedan köra `UPDATE users SET is_admin = TRUE WHERE username = '…';` i MySQL (K26). Utan admin går det inte att testa att avbryta en auktion (U5) mot produktionen.
 - **Schemaändringar når inte produktionen av sig själva.** `CREATE TABLE IF NOT EXISTS` hoppar över tabeller som redan finns, så nya kolumner kräver en egen `ALTER TABLE`.
