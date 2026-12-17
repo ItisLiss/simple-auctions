@@ -50,6 +50,35 @@ public class AuctionRepositoryTests
         Assert.Equal(1, reader.GetInt32("seller_id"));
     }
 
+    // Karakteriseringstest: en tid med offset lagras i UTC (A8).
+    // Offset +02:00 behövs. Med offset 0 är UtcDateTime och DateTime samma värde, och då syns inte felet.
+    [Fact]
+    public async Task A8_Create_with_offset_stores_time_in_utc()
+    {
+        // Arrange: 12:00 i svensk sommartid (+02:00) är 10:00 UTC
+        await TestDatabase.Reset();
+        var repository = CreateRepository();
+        var startTime = new DateTimeOffset(2030, 6, 1, 12, 0, 0, TimeSpan.FromHours(2));
+
+        // Act
+        var auction = await repository.Create("Umbrella", "Black umbrella found on tram 2.", 25.00m,
+            startTime, startTime.AddDays(7), categoryId: 5, sellerId: 1);
+
+        // Assert 1: raden i databasen har 10:00, läst direkt med SQL
+        await using var connection = new MySqlConnection(TestDatabase.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("SELECT start_time FROM auctions WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@id", auction.Id);
+        var stored = (DateTime)(await command.ExecuteScalarAsync())!;
+        Assert.Equal(new DateTime(2030, 6, 1, 10, 0, 0), stored);
+
+        // Assert 2: GetById ger samma tidpunkt, med offset 0 (UTC)
+        var read = await repository.GetById(auction.Id);
+        Assert.NotNull(read);
+        Assert.Equal(startTime, read.StartTime);
+        Assert.Equal(TimeSpan.Zero, read.StartTime.Offset);
+    }
+
     [Fact]
     public async Task GetById_returns_description_start_price_start_time_and_category()
     {
