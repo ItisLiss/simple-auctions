@@ -4,20 +4,20 @@
 
 | Mapp | Vad testas | Regler |
 | --- | --- | --- |
-| 01 Utan inloggning | 401 för inloggad användare, egna auktioner, mina bud, skapa, buda och avbryta | U5, U6, U7, E2 |
+| 01 Utan inloggning | Lista, visa och budhistorik ger 200. Inloggad användare, egna auktioner, mina bud, skapa, buda och avbryta ger 401 | U3, U5, U6, U7, B1, E2 |
 | 02 Registrering och inloggning | Ny användare, dubbletter av e-post och användarnamn, inloggning | U1, U8, L15–L20 |
 | 03 Skapa auktion | Auktionen som resten av flödet använder, och fel i namn, startpris, beskrivning, kategori och tider | A1–A6 |
 | 04 Lista, filtrera och sortera | Status, kategori, sortering, ordning och ogiltiga värden | F1–F8 |
 | 05 Visa auktion | Seed-auktionerna i varje status, med vinnare och slutpris | S1–S5, V1–V5 |
 | 06 Bud | Säljaren, för lågt bud, avslutad auktion, minsta höjning, ledaren budar igen | B2–B9 |
 | 07 Egna auktioner | Säljarens auktioner i alla statusar, filter, användare utan auktioner | E1–E7 |
-| 08 Admin avbryter | 403, 404, 409 och 204, sedan avbruten auktion och bud på den | U4, U5, S5, V4 |
+| 08 Admin avbryter | 403 för vanlig användare, `isAdmin` vid registrering ger inte admin, sedan 404, 409 och 204, avbruten auktion och bud på den | U4, U5, S5, V4 |
 
 ## Importera
 
 1. Öppna Postman och klicka på **Import**.
 2. Välj `tests/postman/simple-auctions-grupp.postman_collection.json`.
-3. Samlingen heter **Simple Auctions – gruppens helhetstest**. Inget environment behövs, eftersom variablerna ligger i samlingen.
+3. Samlingen heter **Simple Auctions – gruppens helhetstest**. Inget environment behövs, eftersom variablerna ligger i samlingen. Har du ett environment valt, till exempel `Lokal`, fungerar det också, men dess `baseUrl` gäller då före samlingens. Den ska vara `http://localhost:5050`.
 
 ## Köra
 

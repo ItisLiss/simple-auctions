@@ -179,7 +179,100 @@
           "response": []
         },
         {
-          "name": "Bud utan inloggning",
+          "name": "Lista auktioner utan inloggning (U3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Innehåller [1, 7]\", () => { const ids = pm.response.json().map(a => a.id); [1, 7].forEach(id => pm.expect(ids).to.include(id)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Visa auktion utan inloggning (U3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status är Active\", () => pm.expect(pm.response.json().status).to.eql(\"Active\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Budhistorik utan inloggning (U3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"listan har 3 st\", () => pm.expect(pm.response.json().length).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/1/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "1",
+                "bids"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Bud utan inloggning (B1)",
           "event": [
             {
               "listen": "test",
@@ -2152,7 +2245,7 @@
           "response": []
         },
         {
-          "name": "Bud på 0 kr",
+          "name": "Bud på 0 kr (B4)",
           "event": [
             {
               "listen": "test",
@@ -2878,7 +2971,115 @@
       "name": "08 Admin avbryter",
       "item": [
         {
-          "name": "Avbryta som vanlig användare (U4)",
+          "name": "Avbryta som vanlig användare (U5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/{{auctionId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{auctionId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Registrera med isAdmin: true (U4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoUser}}.admin@example.test\",\n  \"username\": \"{{demoUser}}adm\",\n  \"password\": \"{{password}}\",\n  \"isAdmin\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logga in som användaren som försökte bli admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{demoUser}}adm\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "isAdmin i registreringen ger inte admin (U4)",
           "event": [
             {
               "listen": "test",
