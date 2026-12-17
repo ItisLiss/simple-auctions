@@ -30,7 +30,34 @@ public class BidRepository(IConfiguration configuration)
     // Mina bud (U7): en rad per auktion som användaren har budat på.
     public async Task<List<MyBid>> GetByBuyer(int buyerId)
     {
-        return [];
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("""
+            SELECT a.id, a.name, a.start_time, a.end_time, a.cancelled_at,
+                MAX(b.amount) AS my_highest_bid,
+                MAX(b.time) AS my_latest_bid,
+                (SELECT h.buyer_id FROM bids h WHERE h.auction_id = a.id
+                    ORDER BY h.amount DESC, h.id LIMIT 1) AS highest_bidder_id
+            FROM bids b
+            JOIN auctions a ON a.id = b.auction_id
+            WHERE b.buyer_id = @buyer
+            GROUP BY a.id, a.name, a.start_time, a.end_time, a.cancelled_at
+            ORDER BY my_latest_bid DESC;
+            """, connection);
+        command.Parameters.AddWithValue("@buyer", buyerId);
+        await using var reader = await command.ExecuteReaderAsync();
+        List<MyBid> myBids = [];
+        while (await reader.ReadAsync())
+            myBids.Add(new MyBid(
+                reader.GetInt32("id"),
+                reader.GetString("name"),
+                ToUtc(reader.GetDateTime("start_time")),
+                ToUtc(reader.GetDateTime("end_time")),
+                reader.IsDBNull(reader.GetOrdinal("cancelled_at")) ? null : ToUtc(reader.GetDateTime("cancelled_at")),
+                reader.GetDecimal("my_highest_bid"),
+                ToUtc(reader.GetDateTime("my_latest_bid")),
+                reader.GetInt32("highest_bidder_id")));
+        return myBids;
     }
 
     public async Task<(Bid? Bid, string? Error, int StatusCode)> Create(int auctionId, decimal amount, int buyerId)
