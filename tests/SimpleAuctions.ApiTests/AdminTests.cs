@@ -105,4 +105,32 @@ public class AdminTests(WebApplicationFactory<Program> factory)
         Assert.Equal("Cancelled", auction.GetProperty("status").GetString());
         Assert.NotEqual(JsonValueKind.Null, auction.GetProperty("cancelledAt").ValueKind);
     }
+
+    // Karakteriseringstest: admin kan inte sättas via API:et (U4).
+    // En ny användare registreras med "isAdmin": true. Fältet ska ignoreras, så användaren får 403 när hen försöker avbryta.
+    [Fact]
+    public async Task U4_Register_with_isAdmin_true_does_not_give_admin()
+    {
+        // Arrange: registrera en ny användare som försöker göra sig själv till admin
+        var client = factory.CreateClient();
+        string username = "u4" + Guid.NewGuid().ToString("N")[..12];
+        var register = await client.PostAsJsonAsync("/api/users", new
+        {
+            email = username + "@example.test",
+            username,
+            password = "DemoPassword123!",
+            isAdmin = true
+        });
+        Assert.Equal(HttpStatusCode.Created, register.StatusCode);
+
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { username, password = "DemoPassword123!" });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Act: försöker avbryta en auktion som inte finns. En admin hade fått 404, någon som inte är admin får 403.
+        var response = await client.PostAsync("/api/auctions/999999/cancel", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
 }
