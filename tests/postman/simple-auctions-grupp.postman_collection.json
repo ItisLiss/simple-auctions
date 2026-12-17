@@ -2895,7 +2895,45 @@
           "response": []
         },
         {
-          "name": "Logga in buyer",
+          "name": "Registrera en användare utan auktioner (E7)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoUser}}.e7@example.test\",\n  \"username\": \"{{demoUser}}e7\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logga in som användaren utan auktioner",
           "event": [
             {
               "listen": "test",
@@ -2923,7 +2961,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"buyer\",\n  \"password\": \"{{password}}\"\n}",
+              "raw": "{\n  \"username\": \"{{demoUser}}e7\",\n  \"password\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2934,7 +2972,7 @@
           "response": []
         },
         {
-          "name": "L94 buyer har inga egna auktioner (E7)",
+          "name": "L94 Användare utan egna auktioner får en tom lista (E7)",
           "event": [
             {
               "listen": "test",
