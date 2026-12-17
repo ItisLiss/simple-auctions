@@ -38,8 +38,16 @@ $env:ConnectionStrings__AuctionDatabase = "Server=localhost;Port=3306;Database=s
 dotnet test -m:1
 ```
 
+Samma sak i bash eller zsh (macOS, Linux):
+
+```bash
+export ASPNETCORE_ENVIRONMENT=Development
+export ConnectionStrings__AuctionDatabase="Server=localhost;Port=3306;Database=simple_auctions_test;User ID=auctionuser;Password=byt-till-eget-losenord"
+dotnet test -m:1
+```
+
 - **`-m:1`** kör testprojekten ett i taget. De delar samma testdatabas, och integrationstesterna återställer den före varje test.
-- **Stoppa API:et först.** Annars är `SimpleAuctions.exe` låst och bygget misslyckas (MSB3027).
+- **Stoppa API:et först.** På Windows är `SimpleAuctions.exe` annars låst och bygget misslyckas (MSB3027).
 - Integrationstesterna får bara återställa en databas vars namn slutar på `_test` (utom i CI), så utvecklings- och produktionsdatabasen kan inte tömmas av misstag.
 
 `global.json` låser .NET SDK till version 10, så att alla och CI bygger med samma version.
@@ -148,7 +156,7 @@ Schemat finns i `Database/script.sql` och testdatan i `Database/seed.sql`. Allt 
 | GET | /api/auctions/{id} | Visa auktion med status, aktuellt pris, vinnare och bud | Nej |
 | POST | /api/auctions | Skapa auktion (A1–A7, U2) | Ja |
 | GET | /api/auctions/{id}/bids | Visa budhistoriken, högsta först | Nej |
-| POST | /api/auctions/{id}/bids | Lägg bud (B1–B8) | Ja |
+| POST | /api/auctions/{id}/bids | Lägg bud (B1–B8). Bud kan inte ändras eller tas bort (B9) | Ja |
 | GET | /api/users/me/auctions | Egna auktioner i alla statusar, med samma filter som listan (E1–E7) | Ja |
 | GET | /api/users/me/bids | Auktioner man har budat på (U7). **Inte klar:** svarar alltid med en tom lista | Ja |
 | POST | /api/auctions/{id}/cancel | Avbryta auktion (U5) | Ja, admin |
