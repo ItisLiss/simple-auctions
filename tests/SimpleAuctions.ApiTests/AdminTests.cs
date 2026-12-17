@@ -15,7 +15,7 @@ public class AdminTests(WebApplicationFactory<Program> factory)
     {
         // Använder den faktiska databasen.
         var client = factory.CreateClient();
-        // Klienten sparar cookien från inloggningen och skickar med den i nästa anrop. 
+        // Klienten sparar cookien från inloggningen och skickar med den i nästa anrop.
         var login = await client.PostAsJsonAsync("/api/auth/login",
         // Samma body som i Postman, som ett anonymt objekt.
         new { email = "buyer@example.test", password = "DemoPassword123!" });
@@ -65,5 +65,44 @@ public class AdminTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("This auction has already ended or been cancelled.", body.GetProperty("message").GetString());
+    }
+
+    // Karakteriseringstest: admin avbryter en pågående auktion. Svaret är 204, och auktionen får status Cancelled (U5, S5).
+    // Testet skapar en egen auktion, så seed-datan ändras inte och testet kan köras flera gånger.
+    [Fact]
+    public async Task U5_Cancel_active_auction_as_admin_returns_204_and_status_cancelled()
+    {
+        // Arrange: seller skapar en auktion. Varje klient har sin egen inloggningscookie.
+        var seller = factory.CreateClient();
+        var sellerLogin = await seller.PostAsJsonAsync("/api/auth/login",
+            new { email = "seller@example.test", password = "DemoPassword123!" });
+        // Om inloggningen misslyckas, t.ex. för att seed saknas, stannar testet här med ett tydligt fel i stället för att ge ett förvirrande svar senare.
+        Assert.Equal(HttpStatusCode.OK, sellerLogin.StatusCode);
+
+        var created = await seller.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "API-test: avbryts av admin",
+            description = "Skapad av AdminTests.",
+            startPrice = 100m,
+            endTime = DateTimeOffset.UtcNow.AddDays(7),
+            categoryId = 1
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        int auctionId = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        // Arrange: logga in som admin i en egen klient
+        var admin = factory.CreateClient();
+        var adminLogin = await admin.PostAsJsonAsync("/api/auth/login",
+            new { email = "admin@example.test", password = "DemoPassword123!" });
+        Assert.Equal(HttpStatusCode.OK, adminLogin.StatusCode);
+
+        // Act: admin avbryter auktionen
+        var response = await admin.PostAsync($"/api/auctions/{auctionId}/cancel", null);
+
+        // Assert: 204, och auktionen är verkligen avbruten. Utan GET skulle testet bara kontrollera statuskoden.
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var auction = await admin.GetFromJsonAsync<JsonElement>($"/api/auctions/{auctionId}");
+        Assert.Equal("Cancelled", auction.GetProperty("status").GetString());
+        Assert.NotEqual(JsonValueKind.Null, auction.GetProperty("cancelledAt").ValueKind);
     }
 }
