@@ -149,10 +149,14 @@ Varje test återställer databasen **innan** det körs, inte efter. Efter körni
 Produktionen använder skolans molndatabas `user11`. Kim har satt upp deployen. Det här är det som rör databasen.
 
 - **Schemat skapas av jobbet `migrate`** i `deploy.yml`. Det kör `Database/script.sql` utan raderna `CREATE DATABASE` och `USE`, eftersom databasen redan finns och heter `user11`.
+- **Molndatabasen använder port 3366**, inte standardporten 3306. Ändra inte porten till 3306 vid felsökning.
 - **Kategorierna läggs in med `Database/categories.sql`**, inte med seed (steget i `migrate` saknas ännu). Filen använder `INSERT IGNORE`, så den tål att köras vid varje deploy (L90).
 - **Kör aldrig `Database/seed.sql` i produktion.** Den skapar testanvändare och en admin med det kända lösenordet `DemoPassword123!`.
+- **Det finns ingen admin från seed.** En admin skapas genom att registrera ett konto med `POST /api/users` och sedan köra `UPDATE users SET is_admin = TRUE WHERE username = '…';` i MySQL (K26). Utan admin går det inte att testa att avbryta en auktion (U5) mot produktionen.
 - **Schemaändringar når inte produktionen av sig själva.** `CREATE TABLE IF NOT EXISTS` hoppar över tabeller som redan finns, så nya kolumner kräver en egen `ALTER TABLE`.
 - **Adress, användare och lösenord finns bara som GitHub Secrets** (`PROD_DB_HOST`, `PROD_DB_USER`, `PROD_DB_PASSWORD`). De skrivs aldrig in i repot, i testloggar eller i PR:er.
+- **API:et får anslutningen via miljövariabeln `ConnectionStrings__AuctionDatabase`**, som i CI. Deployen bygger och pushar imagen `ghcr.io/itisliss/simple-auctions-api` men startar den inte. Den har körts för hand med anslutningen i en env-fil utanför repot (K26).
+- **Minsta behörighet gäller inte fullt ut i produktionen.** Lokalt har `auctionuser` bara SELECT, INSERT, UPDATE och DELETE. I produktionen kör `migrate` `CREATE TABLE` med användaren i `PROD_DB_USER`, så den användaren behöver mer behörighet. Ett eget konto för API:et med bara de fyra rättigheterna vore säkrare (teknisk skuld).
 - **Testerna kan inte tömma produktionsdatabasen.** `TestDatabase.Reset()` stoppar om databasens namn inte slutar på `_test`, utom i CI (`CI=true`). Därför finns produktionsuppgifterna bara i jobbet `migrate`, inte i testjobbet.
 
 ## Felsökning
