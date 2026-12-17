@@ -1,16 +1,15 @@
 using SimpleAuctions.Models;
 namespace SimpleAuctions.Rules;
-
 public static class BidRules
 {
+    public const decimal MaximumAmount = 10_000_000m;
+
     public static string? Validate(decimal amount)
     {
         if (amount <= 0)
-                                    
-            return "Amount must be greater than 0."; 
+            return "Amount must be greater than 0.";
 
-            
-        if (amount > 10_000_000m)
+        if (amount > MaximumAmount)
             return "Amount must be at most 10 000 000 SEK.";
 
         if (decimal.Round(amount, 2) != amount)
