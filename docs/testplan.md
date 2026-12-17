@@ -6,7 +6,7 @@ Målet är att API:et följer reglerna i `auktionsregler.md`, och att fel hittas
 
 **Det här testas:**
 - Användare: registrering, inloggning, utloggning och admin (U1–U9)
-- Auktioner: skapa, visa, lista, filtrera och sortera (A1–A9, F1–F8)
+- - Egna auktioner för säljaren (E1–E7)
 - Status för en auktion (S1–S5)
 - Bud (B1–B10)
 - Vinnare och slutpris (V1–V5)
@@ -51,7 +51,7 @@ Målet är att API:et följer reglerna i `auktionsregler.md`, och att fel hittas
 | Person | Ansvarsområde |
 | --- | --- |
 | Daria | Bud (B1–B10), status (S1–S5), vinnare och aktuellt pris (V1–V5), testplan |
-| Lisette | Auktioner (A1–A9), lista och filter (F1–F8), databasen |
+| Lisette | Auktioner (A1–A9), lista och filter (F1–F8), egna auktioner (E1–E7), databasen |
 | Kim | Användare och admin (U1–U9), API-tester, CI/CD och deploy |
 
 Alla testar manuellt och skriver i sin egen testlogg. Vi granskar varandras PR:er.
