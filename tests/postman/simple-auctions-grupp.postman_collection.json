@@ -2286,6 +2286,47 @@
           "response": []
         },
         {
+          "name": "Bud över maxbeloppet (B4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statuskod 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Rätt felmeddelande\", () => pm.expect(pm.response.json().message).to.eql(\"Amount must be at most 10 000 000.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{auctionId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10000000.01\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Bud på avslutad auktion 4 (B2)",
           "event": [
             {
