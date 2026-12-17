@@ -30,13 +30,23 @@ I Rider eller Visual Studio öppnar du `SimpleAuctions.slnx`.
 
 ## Köra testerna
 
-Från repots rotmapp:
+Integrationstesterna och API-testerna behöver testdatabasen `simple_auctions_test` med seed-data. Hur den skapas, fylls och återställs står i [docs/databas.md](docs/databas.md), avsnitt 2–5. Kort version, från repots rotmapp i PowerShell:
 
-```bash
-dotnet test
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+$env:ConnectionStrings__AuctionDatabase = "Server=localhost;Port=3306;Database=simple_auctions_test;User ID=auctionuser;Password=byt-till-eget-losenord"
+dotnet test -m:1
 ```
 
+- **`-m:1`** kör testprojekten ett i taget. De delar samma testdatabas, och integrationstesterna återställer den före varje test.
+- **Stoppa API:et först.** Annars är `SimpleAuctions.exe` låst och bygget misslyckas (MSB3027).
+- Integrationstesterna får bara återställa en databas vars namn slutar på `_test` (utom i CI), så utvecklings- och produktionsdatabasen kan inte tömmas av misstag.
+
 `global.json` låser .NET SDK till version 10, så att alla och CI bygger med samma version.
+
+### Gruppens Postman-test
+
+Hela flödet kan också köras i Postman med `tests/postman/simple-auctions-grupp.postman_collection.json` (88 anrop, 181 kontroller). Hur den importeras och körs står i [tests/postman/README.md](tests/postman/README.md). Testdatabasen ska ha seed från samma dygn, eftersom seed-tiderna är relativa.
 
 ## Manuell testning med curl
 
@@ -74,48 +84,71 @@ En budläggning går från endpoint till BidRepository, som kontrollerar att auk
 
 ## Databas och regler
 
+Schemat finns i `Database/script.sql` och testdatan i `Database/seed.sql`. Allt om databaserna (utveckling, test och produktion) står i [docs/databas.md](docs/databas.md).
+
 | Tabell | Kolumner |
 | --- | --- |
-| users | id, email (unik), password_hash |
-| auctions | id, name, end_time, seller_id |
+| users | id, email (unik), username (unik), password_hash, is_admin |
+| categories | id, name |
+| auctions | id, name, description, start_price, start_time, end_time, cancelled_at, seller_id, category_id |
 | bids | id, amount, time, buyer_id, auction_id |
 
-- Auktioner startar direkt och måste ha namn och en framtida sluttid.
-- Budregel att beloppet får ha högst två decimaler.
-- Inloggning krävs för att skapa auktioner och bud.
-- Alla tider lagras i UTC. Skicka `endTime` som ISO 8601 med `Z` eller explicit offset.
-- Säljare och köpare tas från sessionen. Budets tid sätts av servern.
-- Auktionens status härleds från tiden.
-- Det finns inga startpriser, reservationspriser, dolda bud, adminroller, ändrings-/raderingsfunktioner eller alternativa auktionstyper.
-
-`GET /api/auctions/{id}` visar även `ended`, `currentPrice`, `winnerId` och `bids`. Pris är `null` före första budet och vinnare är `null` före avslut eller om bud saknas. Dessa värden lagras inte separat.
+- Alla regler har ett id (till exempel A1, B6, F7) och står i [docs/auktionsregler.md](docs/auktionsregler.md). Testerna och testloggarna hänvisar till dem.
+- Status (`NotStarted`, `Active`, `Ended`, `Cancelled`), aktuellt pris och vinnare lagras inte. De räknas ut från tiderna och buden.
+- Alla tider lagras i UTC. Skicka tider som ISO 8601 med `Z` eller explicit offset.
+- Säljare och köpare tas från sessionen, och budets tid sätts av servern.
+- Seed har fyra användare (`seller`, `buyer`, `buyer2`, `admin`) med lösenordet `DemoPassword123!`. Seed körs bara lokalt och i CI, aldrig i produktion.
 
 ## Endpoints
 
-| Metod | URL | Funktion |
-| --- | --- | --- |
-| POST | /api/users | Registrera användare |
-| GET | /api/users/{id} | Visa egen användare (inloggning krävs) |
-| POST | /api/auth/login | Logga in |
-| GET | /api/auth/login | Kontrollera inloggning |
-| DELETE | /api/auth/login | Logga ut |
-| GET | /api/auctions | Lista auktioner |
-| GET | /api/auctions/{id} | Visa auktion, bud och resultat |
-| POST | /api/auctions | Skapa auktion |
-| GET | /api/auctions/{id}/bids | Visa öppna bud |
-| POST | /api/auctions/{id}/bids | Lägg bud |
+| Metod | URL | Funktion | Inloggning |
+| --- | --- | --- | --- |
+| POST | /api/users | Registrera användare (U1, U8) | Nej |
+| GET | /api/users/{id} | Visa egen användare | Ja |
+| POST | /api/auth/login | Logga in med e-post eller användarnamn (U9) | Nej |
+| GET | /api/auth/login | Kontrollera inloggning (U6) | Ja |
+| DELETE | /api/auth/login | Logga ut (U6) | Nej |
+| GET | /api/auctions | Lista auktioner, med `status`, `categoryId`, `sort` och `order` (F1–F8) | Nej |
+| GET | /api/auctions/{id} | Visa auktion med status, aktuellt pris, vinnare och bud | Nej |
+| POST | /api/auctions | Skapa auktion (A1–A7, U2) | Ja |
+| GET | /api/auctions/{id}/bids | Visa budhistoriken, högsta först | Nej |
+| POST | /api/auctions/{id}/bids | Lägg bud (B1–B8) | Ja |
+| GET | /api/users/me/auctions | Egna auktioner i alla statusar, med samma filter som listan (E1–E7) | Ja |
+| GET | /api/users/me/bids | Auktioner man har budat på (U7). **Inte klar:** svarar alltid med en tom lista | Ja |
+| POST | /api/auctions/{id}/cancel | Avbryta auktion (U5) | Ja, admin |
 
 Exempel på request bodies:
 
 ```json
-{ "email": "seller@example.test", "password": "DemoPassword123!" }
+{ "email": "ny@example.test", "username": "nyanvandare", "password": "DemoPassword123!" }
 ```
 
-Samma format används för registrering och inloggning.
+Registrering. Inloggning tar `username` eller `email` och `password`.
 
 ```json
-{ "name": "En gammal synt", "endTime": "2030-01-01T12:00:00Z" }
+{ "name": "Umbrella", "description": "Black umbrella found on tram 2.", "startPrice": 25.00, "endTime": "2030-01-01T12:00:00Z", "categoryId": 5 }
 ```
+
+Skapa auktion. `startTime` är frivillig och utelämnad startar auktionen direkt (A4).
+
+```json
+{ "amount": 110 }
+```
+
+Lägg bud.
+
+## Arbetsfördelning och bidrag
+
+Ansvarsområdena står i [docs/testplan.md](docs/testplan.md), avsnitt 6. Alla har utvecklat och testat inom sitt område, loggat i sin egen testlogg i `docs/testlogg/` och granskat varandras PR:er.
+
+### Lisette
+
+- **Databasen:** schemat med kategorier, startpris, starttid och avbrott (`Database/script.sql`), seed med användare, auktioner och bud i alla statusar (`Database/seed.sql`), testdatabasen `simple_auctions_test` och `TestDatabase.Reset()` med skydd mot att tömma andra databaser än `_test`, `Database/categories.sql` för produktionen och [docs/databas.md](docs/databas.md).
+- **Auktioner (A1–A6):** validering av namn, beskrivning, startpris, tider och kategori med TDD.
+- **Lista, filtrera och sortera (F1–F8):** `AuctionListService` med testdubblar (`FakeAuctionReader`, `FixedTimeProvider`).
+- **Egna auktioner (E1–E7):** `GET /api/users/me/auctions`.
+- **CI:** MySQL-tjänsten och schemat i CI.
+- **Tester:** enhets- och integrationstester, Postman före och efter varje ändring, testtäckning med coverlet (L108) och gruppens Postman-helhetstest i `tests/postman/`. Allt loggat i [docs/testlogg/Lisette-testlogg.md](docs/testlogg/Lisette-testlogg.md).
 
 ## Avgränsning
 
