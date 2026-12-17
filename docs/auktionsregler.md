@@ -193,19 +193,36 @@ Gäller `GET /api/users/me/auctions`. Användaren ser de auktioner som hen själ
 
 ## 11. Nuläge i koden jämfört med reglerna
 
-Observationer från en genomläsning av startkoden den 2026-11-30. De är **inte** verifierade med tester än. Bekräfta dem genom utforskande testning och dokumentera resultatet.
+Den första genomläsningen av startkoden gjordes 2026-11-30. Avsnittet är uppdaterat 2026-12-17, efter att reglerna implementerats och testats. Det som är kvar finns också bland de kvarvarande riskerna i `docs/testplan.md`, avsnitt 8. Luckan i testtäckningen från L108, att GET-endpointsen saknade API-tester, är åtgärdad i #68.
 
-| Regel | Så verkar koden fungera idag | Var |
+### Åtgärdat sedan startkoden
+
+| Regel | Startkoden 2026-11-30 | Nu | Verifierat i |
+| --- | --- | --- | --- |
+| B2 | Bud togs emot även efter sluttiden | `BidRules.ValidateStatus` avvisar bud på auktioner som inte är `Active` (409) | Helhetstestet, mapp 06 och 08 |
+| B3 | Säljaren kunde buda på sin egen auktion | `BidRules.ValidateBidder` (403) | Helhetstestet, mapp 06 |
+| B4 | 0 och negativa belopp godkändes | `BidRules.Validate` avvisar belopp som inte är större än 0 (400) | Helhetstestet, "Bud på 0 kr (B4)" |
+| B5, B6 | Ingen kontroll mot startpris eller tidigare bud | `BidRules.ValidateAmount` (409) | Helhetstestet, mapp 06 |
+| A1–A6 | Beskrivning, startpris, starttid och kategori saknades, och namnet kontrollerades med ett gemensamt meddelande | `AuctionRules` med ett meddelande per regel (400) | Enhetstester och Postman L37–L107, Kims API-tester (#58, #62) |
+| S1, S5 | Ej påbörjad och avbruten saknades | `AuctionStatusRules.GetStatus` och `cancelled_at` | L47–L48, Kims API-test (#63) |
+| U4 | Admin-roll saknades | `users.is_admin`, som inte kan sättas via API:et | Helhetstestet, "isAdmin i registreringen ger inte admin (U4)" (L110) |
+
+### Kvar
+
+| Regel | Så fungerar koden idag | Var |
 | --- | --- | --- |
-| B2 | Bud tas emot även efter sluttiden. Koden kontrollerar bara att auktionen finns. | `Repositories/BidRepository.cs`, `Create` |
-| B3 | Säljaren kan buda på sin egen auktion. | `Repositories/BidRepository.cs`, `Create` |
-| B4 | Endast antalet decimaler kontrolleras. 0 och negativa belopp verkar godkännas. | `Rules/BidRules.cs` |
-| B4 | Kolumnen `amount` är `DECIMAL(12,2)`. Ett för stort belopp leder troligen till ett databasfel (500) i stället för 400. | `Database/script.sql` |
-| B5, B6 | Ingen kontroll mot startpris eller tidigare bud. Ett lägre bud än det nuvarande godkänns. | `Rules/BidRules.cs` |
-| B10 | Kontroll och insättning sker inte i en transaktion. När B6 implementeras kan två samtidiga bud båda godkännas. | `Repositories/BidRepository.cs` |
-| S4 | Stämmer: auktionen räknas som avslutad när `nu >= sluttid`. | `Endpoints/AuctionEndpoints.cs` |
-| V1 | Vid lika belopp vinner budet med lägst id, alltså det tidigaste. Med regel B6 ska lika bud inte kunna uppstå. | `Repositories/BidRepository.cs`, `GetByAuction` |
-| A2–A6, S1, S5, U4 | Beskrivning, startpris, starttid, kategori, avbrytande och admin-roll saknas. | — |
+| B4 | **Maxbeloppet 10 000 000 kr kontrolleras inte.** Ett bud på 20 000 000 kr gav 201 (L113). | `Rules/BidRules.cs`, `Validate` |
+| B4 | Kolumnen `amount` är `DECIMAL(12,2)`. Ett belopp över 9 999 999 999,99 ger troligen ett databasfel (500) i stället för 400. Inte testat. | `Database/script.sql` |
+| B10 | Kontroll och insättning sker inte i en transaktion, så två samtidiga bud kan båda godkännas. | `Repositories/BidRepository.cs`, `Create` |
+| U7 | `GET /api/users/me/bids` kräver inloggning men svarar alltid med en tom lista. | `Endpoints/UserEndpoints.cs` |
+| Alla | Tom eller ogiltig JSON ger 500 i stället för 400, eftersom felet uppstår innan vår kod körs (D01, D09). | Hela API:et |
+
+### Stämmer med reglerna
+
+| Regel | Så fungerar koden | Var |
+| --- | --- | --- |
+| S4 | Auktionen räknas som avslutad när `nu >= sluttid`. | `Rules/AuctionStatusRules.cs`, `GetStatus` |
+| V1 | Vid lika belopp vinner budet med lägst id, alltså det tidigaste. Med B6 kan lika bud inte uppstå. | `Repositories/BidRepository.cs`, `GetByAuction` |
 
 ## 12. Utanför omfattningen
 
