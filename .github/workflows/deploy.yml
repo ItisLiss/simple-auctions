@@ -80,3 +80,11 @@ jobs:
 
       - name: Skapa tabellerna i molndatabasen
         run: grep -v -E '^(CREATE DATABASE|USE )' Database/script.sql | mysql -h ${{ secrets.PROD_DB_HOST }} -P 3366 -u ${{ secrets.PROD_DB_USER }} -p${{ secrets.PROD_DB_PASSWORD }} user11
+
+  render:
+    needs: [deploy, migrate]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Starta den nya imagen på Render
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
