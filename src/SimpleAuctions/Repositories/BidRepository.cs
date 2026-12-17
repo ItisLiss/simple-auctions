@@ -27,6 +27,12 @@ public class BidRepository(IConfiguration configuration)
         return bids;
     }
 
+    // Mina bud (U7): en rad per auktion som användaren har budat på.
+    public async Task<List<MyBid>> GetByBuyer(int buyerId)
+    {
+        return [];
+    }
+
     public async Task<(Bid? Bid, string? Error, int StatusCode)> Create(int auctionId, decimal amount, int buyerId)
     {
         await using var connection = new MySqlConnection(connectionString);
