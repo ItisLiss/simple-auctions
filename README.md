@@ -46,7 +46,7 @@ dotnet test -m:1
 
 ### Gruppens Postman-test
 
-Hela flödet kan också köras i Postman med `tests/postman/simple-auctions-grupp.postman_collection.json` (88 anrop, 181 kontroller). Hur den importeras och körs står i [tests/postman/README.md](tests/postman/README.md). Testdatabasen ska ha seed från samma dygn, eftersom seed-tiderna är relativa.
+Hela flödet kan också köras i Postman med `tests/postman/simple-auctions-grupp.postman_collection.json` (89 anrop, 182 kontroller). Hur den importeras och körs står i [tests/postman/README.md](tests/postman/README.md). Testdatabasen ska ha seed från samma dygn, eftersom seed-tiderna är relativa.
 
 ## Manuell testning med curl
 
