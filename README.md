@@ -158,7 +158,7 @@ Schemat finns i `Database/script.sql` och testdatan i `Database/seed.sql`. Allt 
 | GET | /api/auctions/{id}/bids | Visa budhistoriken, högsta först | Nej |
 | POST | /api/auctions/{id}/bids | Lägg bud (B1–B8). Bud kan inte ändras eller tas bort (B9) | Ja |
 | GET | /api/users/me/auctions | Egna auktioner i alla statusar, med samma filter som listan (E1–E7) | Ja |
-| GET | /api/users/me/bids | Auktioner man har budat på (U7). **Inte klar:** svarar alltid med en tom lista | Ja |
+| GET | /api/users/me/bids | Auktioner man har budat på, en gång per auktion med sitt högsta bud, status och resultat (`Leading`, `Outbid`, `Won`, `Lost`), senaste budet först (U7) | Ja |
 | POST | /api/auctions/{id}/cancel | Avbryta auktion (U5) | Ja, admin |
 
 Exempel på request bodies:

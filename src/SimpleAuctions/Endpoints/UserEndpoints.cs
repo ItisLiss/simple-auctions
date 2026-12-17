@@ -48,13 +48,15 @@ public static class UserEndpoints
             var user = await repository.GetById(id);
             return user is null ? Results.NotFound() : Results.Ok(new UserResponseDto(user.Id, user.Email));
         });
-        // Mina bud (U7). Endast inloggad användare.
-        // TDD: just nu bara inloggningskontrollen. Hämtning av buden läggs till när det finns tester för det.
-        app.MapGet("/api/users/me/bids", (HttpContext context) =>
+
+        // Mina bud (U7). Endast inloggad användare. En rad per auktion, senaste budet först.
+        app.MapGet("/api/users/me/bids", async (HttpContext context, BidRepository bids) =>
         {
             int? userId = context.Session.GetInt32("UserId");
             if (userId is null) return Results.Unauthorized();
-            return Results.Ok(Array.Empty<object>());
+            var myBids = await bids.GetByBuyer(userId.Value);
+            var now = DateTimeOffset.UtcNow;
+            return Results.Ok(myBids.Select(bid => MyBidDto.From(bid, userId.Value, now)));
         });
     }
 }
