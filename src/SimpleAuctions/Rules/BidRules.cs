@@ -5,8 +5,13 @@ public static class BidRules
 {
     public static string? Validate(decimal amount)
     {
-        if (amount <= 0)                              
+        if (amount <= 0)
+                                    
             return "Amount must be greater than 0."; 
+
+            
+        if (amount > 10_000_000m)
+            return "Amount must be at most 10 000 000.";
 
         if (decimal.Round(amount, 2) != amount)
             return "Amount must have at most two decimal places.";
