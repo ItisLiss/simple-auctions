@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace SimpleAuctions.ApiTests;
 
-// API-tester för att skapa auktion (A2, A3, A6). Kräver databasen med seed-data.
+// API-tester för att skapa auktion (A1, A2, A3, A6). Kräver databasen med seed-data.
 // Karakteriseringstester: koden finns redan. Varje test har visats kunna bli rött.
 public class CreateAuctionTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
@@ -129,5 +129,79 @@ public class CreateAuctionTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Unknown category.", body.GetProperty("message").GetString());
+    }
+
+    // Karakteriseringstest: saknat, tomt eller bara blanksteg i namnet avvisas med meddelande (A1, L104).
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task A1_Missing_or_empty_name_returns_400_with_message(string? name)
+    {
+        // Arrange
+        var client = await LoginAsSeller();
+
+        // Act: null blir "name": null i JSON
+        var response = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name,
+            description = "Skapad av CreateAuctionTests.",
+            startPrice = 100m,
+            endTime = DateTimeOffset.UtcNow.AddDays(7),
+            categoryId = 1
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Name is required.", body.GetProperty("message").GetString());
+    }
+
+    // Karakteriseringstest: namn med 201 tecken, ett över gränsen, avvisas med meddelande (A1, L105).
+    [Fact]
+    public async Task A1_Name_above_maximum_length_returns_400_with_message()
+    {
+        // Arrange
+        var client = await LoginAsSeller();
+
+        // Act
+        var response = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = new string('a', 201),
+            description = "Skapad av CreateAuctionTests.",
+            startPrice = 100m,
+            endTime = DateTimeOffset.UtcNow.AddDays(7),
+            categoryId = 1
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Name must be at most 200 characters.", body.GetProperty("message").GetString());
+    }
+
+    // Karakteriseringstest: 200 tecken med blanksteg runt godkänns och sparas trimmat (A1, L106).
+    // Blankstegen räknas inte. Namnet kan inte börja med "API-test:", eftersom längden måste vara exakt 200.
+    [Fact]
+    public async Task A1_Name_at_maximum_length_with_spaces_around_returns_201_trimmed()
+    {
+        // Arrange
+        var client = await LoginAsSeller();
+        string name = new('a', 200);
+
+        // Act: två blanksteg på varje sida, 204 tecken totalt
+        var response = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "  " + name + "  ",
+            description = "Skapad av CreateAuctionTests.",
+            startPrice = 100m,
+            endTime = DateTimeOffset.UtcNow.AddDays(7),
+            categoryId = 1
+        });
+
+        // Assert: skapad, och sparad utan blanksteg runt
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(name, body.GetProperty("name").GetString());
     }
 }
