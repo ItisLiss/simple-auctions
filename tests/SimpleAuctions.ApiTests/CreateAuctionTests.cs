@@ -204,4 +204,28 @@ public class CreateAuctionTests(WebApplicationFactory<Program> factory)
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(name, body.GetProperty("name").GetString());
     }
+
+    // Karakteriseringstest: en köpare som inte är säljare får också skapa en auktion (U2).
+    [Fact]
+    public async Task U2_Buyer_can_create_auction_returns_201()
+    {
+        // Arrange: logga in som köpare
+        var client = factory.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login",
+            new { email = "buyer@example.test", password = "DemoPassword123!" });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+
+        // Act: skapa en auktion som köpare
+        var response = await client.PostAsJsonAsync("/api/auctions", new
+        {
+            name = "API-test: köpare skapar",
+            description = "Skapad av CreateAuctionTests.",
+            startPrice = 100m,
+            endTime = DateTimeOffset.UtcNow.AddDays(7),
+            categoryId = 1
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
 }
