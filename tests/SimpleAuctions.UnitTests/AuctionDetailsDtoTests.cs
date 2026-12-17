@@ -56,7 +56,8 @@ public class AuctionDetailsDtoTests
         var details = AuctionDetailsDto.From(CreateAuction(), [], End);
 
         Assert.Equal("Ended", details.Status);
-        Assert.Null(details.CurrentPrice);
+        // Utan bud är aktuellt pris startpriset, som i listan (F4, Darias GetCurrentPrice)
+        Assert.Equal(100m, details.CurrentPrice);
         Assert.Null(details.WinnerId);
         Assert.Null(details.FinalPrice);
     }

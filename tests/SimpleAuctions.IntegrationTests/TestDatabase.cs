@@ -30,8 +30,21 @@ public static class TestDatabase
         }
 
         // seed.sql anger id:n uttryckligen, så de blir desamma varje gång trots att DELETE inte nollställer AUTO_INCREMENT.
-        await using var seed = new MySqlCommand(await File.ReadAllTextAsync(FindSeedFile()), connection);
+        await using var seed = new MySqlCommand(await File.ReadAllTextAsync(FindDatabaseFile("seed.sql")), connection);
         await seed.ExecuteNonQueryAsync();
+    }
+
+    // Kör en SQL-fil ur mappen Database mot testdatabasen, t.ex. categories.sql.
+    // Samma skydd som Reset, så att den aldrig körs mot utvecklingsdatabasen.
+    public static async Task RunSqlFile(string fileName)
+    {
+        var isCi = Environment.GetEnvironmentVariable("CI") == "true";
+        EnsureSafeToReset(ConnectionString, isCi);
+
+        await using var connection = new MySqlConnection(ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand(await File.ReadAllTextAsync(FindDatabaseFile(fileName)), connection);
+        await command.ExecuteNonQueryAsync();
     }
 
     // Stoppar återställningen om databasen inte är en testdatabas (namnet slutar på _test).
@@ -51,19 +64,19 @@ public static class TestDatabase
         }
     }
 
-    // Går uppåt från mappen där testerna körs (bin/Debug/...) tills Database/seed.sql hittas,
-    // så att testdatan bara finns på ett ställe.
-    private static string FindSeedFile()
+    // Går uppåt från mappen där testerna körs (bin/Debug/...) tills filen i Database hittas,
+    // så att SQL-filerna bara finns på ett ställe.
+    private static string FindDatabaseFile(string fileName)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
-            var path = Path.Combine(directory.FullName, "Database", "seed.sql");
+            var path = Path.Combine(directory.FullName, "Database", fileName);
             if (File.Exists(path))
             {
                 return path;
             }
         }
 
-        throw new FileNotFoundException("Hittade inte Database/seed.sql i någon mapp ovanför testerna.");
+        throw new FileNotFoundException($"Hittade inte Database/{fileName} i någon mapp ovanför testerna.");
     }
 }

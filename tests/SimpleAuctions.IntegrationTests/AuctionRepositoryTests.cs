@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using MySqlConnector;
+using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.IntegrationTests;
@@ -99,6 +100,21 @@ public class AuctionRepositoryTests
         var repository = CreateRepository();
 
         Assert.True(await repository.CategoryExists(categoryId));
+    }
+
+    [Fact]
+    public async Task GetBidSummaries_returns_highest_bid_and_count_for_auctions_with_bids()
+    {
+        // Seed: Jacket 3 bud (högst 120), Urn 3 (70), Christmas tree 2 (35), Watch 1 (300).
+        // Auktioner utan bud finns inte med (F4, F8).
+        await TestDatabase.Reset();
+        var repository = CreateRepository();
+
+        var summaries = (await repository.GetBidSummaries()).OrderBy(s => s.AuctionId).ToList();
+
+        Assert.Equal(
+            new List<BidSummary> { new(1, 120m, 3), new(3, 70m, 3), new(4, 35m, 2), new(5, 300m, 1) },
+            summaries);
     }
 
     [Fact]

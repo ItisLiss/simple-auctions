@@ -121,6 +121,34 @@ public class AuctionRulesTests
         Assert.Equal("Description must be at most 2000 characters.", error);
     }
 
+    // A1: saknat, tomt eller bara blanksteg avvisas
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void A1_Missing_or_empty_name_is_rejected(string? name)
+    {
+        string? error = AuctionRules.ValidateName(name);
+
+        Assert.Equal("Name is required.", error);
+    }
+
+    // A1: längden räknas efter att blanksteg runt tagits bort
+    [Theory]
+    [InlineData(1, 0, null)]                                       // ett tecken
+    [InlineData(200, 0, null)]                                     // exakt 200
+    [InlineData(200, 2, null)]                                     // 200 plus två blanksteg på varje sida
+    [InlineData(201, 0, "Name must be at most 200 characters.")]  // ett för mycket
+    public void A1_Name_length_is_counted_after_trimming(int length, int spaces, string? expected)
+    {
+        string pad = new(' ', spaces);
+        string name = pad + new string('a', length) + pad;
+
+        string? error = AuctionRules.ValidateName(name);
+
+        Assert.Equal(expected, error);
+    }
+
     // A4 och A5: starttid och sluttid. Fast klocka, så att gränsvärdena går att träffa exakt.
 
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
