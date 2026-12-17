@@ -9,9 +9,9 @@
 | 03 Skapa auktion | Auktionen som resten av flödet använder, och fel i namn, startpris, beskrivning, kategori och tider | A1–A6 |
 | 04 Lista, filtrera och sortera | Status, kategori, sortering, ordning och ogiltiga värden | F1–F8 |
 | 05 Visa auktion | Seed-auktionerna i varje status, med vinnare och slutpris | S1–S5, V1–V5 |
-| 06 Bud | Säljaren, för lågt bud, avslutad auktion, minsta höjning, ledaren budar igen | B2–B9 |
-| 07 Egna auktioner | Säljarens auktioner i alla statusar, filter, användare utan auktioner | E1–E7 |
-| 08 Admin avbryter | 403 för vanlig användare, `isAdmin` vid registrering ger inte admin, sedan 404, 409 och 204, avbruten auktion och bud på den | U4, U5, S5, V4 |
+| 06 Bud | Säljaren, för lågt bud, avslutad auktion, minsta höjning, ledaren budar igen. Sedan buyers mina bud: en rad per auktion med högsta budet, senaste först, och resultaten Leading, Outbid, Won och Lost | B2–B9, U7 |
+| 07 Egna auktioner | Säljarens auktioner i alla statusar, filter, användare utan auktioner eller bud | E1–E7, U7 |
+| 08 Admin avbryter | 403 för vanlig användare, `isAdmin` vid registrering ger inte admin, sedan 404, 409 och 204, avbruten auktion och bud på den. Mina bud visar den avbrutna auktionen, men inte som vunnen | U4, U5, S5, V4, U7 |
 
 ## Importera
 

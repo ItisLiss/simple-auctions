@@ -72,6 +72,7 @@ Varje regel går att följa från regel till test till logg. Exempel:
 | --- | --- | --- |
 | Tom eller fel JSON ger 500 i stället för 400 | Felet finns i hela API:et (D01, D09) | Inte rättat. Tas upp som känd brist. |
 | Maxbeloppet i B4 (10 000 000 kr) kontrolleras inte | `BidRules.Validate` kontrollerar bara att beloppet är större än 0 och har högst två decimaler. Ett bud på 20 000 000 kr gav 201 (L113) | Inte rättat. Tas upp som känd brist. |
+| Mycket stora bud kan ge 500 i stället för 400 (B4) | Kolumnen `amount` är `DECIMAL(12,2)`. Ett belopp över 9 999 999 999,99 ger troligen ett databasfel. Hänger ihop med att maxbeloppet inte kontrolleras | Inte testat. Försvinner när maxbeloppet kontrolleras. |
 | Två bud samtidigt kan båda godkännas (B10) | Kontroll och insättning sker inte i en transaktion | Inte rättat. Svårt att testa manuellt. |
 | Seed har en admin med känt lösenord | Lösenordet syns på GitHub | Seed körs inte i produktion. |
 | Sessioner sparas i minnet | Alla loggas ut när API:et startas om | Accepterat för det här projektet. |
