@@ -1,0 +1,93 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.TEST_DB_ROOT_PASSWORD }}
+          MYSQL_DATABASE: simple_auctions
+          MYSQL_USER: auctionuser
+          MYSQL_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v7
+
+      - name: Skapa databastabeller
+        run: mysql -h 127.0.0.1 -u root -p${{ secrets.TEST_DB_ROOT_PASSWORD }} < Database/script.sql
+
+      - name: Fyll databasen med testdata
+        run: mysql -h 127.0.0.1 -u root -p${{ secrets.TEST_DB_ROOT_PASSWORD }} simple_auctions < Database/seed.sql
+
+      - name: Installera .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Bygg och kör tester
+        run: dotnet test -m:1
+        env:
+          ConnectionStrings__AuctionDatabase: Server=127.0.0.1;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=${{ secrets.TEST_DB_PASSWORD }}
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v7
+
+      - name: Logga in på GitHub Container Registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Bygg och pusha API-imagen
+        run: |
+          docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t ghcr.io/itisliss/simple-auctions-api:latest .
+          docker push ghcr.io/itisliss/simple-auctions-api:latest
+
+      - name: Bygg och pusha databasimagen
+        run: |
+          docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t ghcr.io/itisliss/simple-auctions-db:latest Database
+          docker push ghcr.io/itisliss/simple-auctions-db:latest
+
+  migrate:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v7
+
+      - name: Skapa tabellerna i molndatabasen
+        run: grep -v -E '^(CREATE DATABASE|USE )' Database/script.sql | mysql -h ${{ secrets.PROD_DB_HOST }} -P 3366 -u ${{ secrets.PROD_DB_USER }} -p${{ secrets.PROD_DB_PASSWORD }} user11
+
+      - name: Lägg in kategorierna i molndatabasen
+        run: mysql -h ${{ secrets.PROD_DB_HOST }} -P 3366 -u ${{ secrets.PROD_DB_USER }} -p${{ secrets.PROD_DB_PASSWORD }} user11 < Database/categories.sql
+
+  render:
+    needs: [deploy, migrate]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Starta den nya imagen på Render
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"

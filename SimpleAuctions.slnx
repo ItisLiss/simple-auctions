@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SimpleAuctions/SimpleAuctions.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SimpleAuctions.ApiTests/SimpleAuctions.ApiTests.csproj" />
+    <Project Path="tests/SimpleAuctions.IntegrationTests/SimpleAuctions.IntegrationTests.csproj" />
+    <Project Path="tests/SimpleAuctions.UnitTests/SimpleAuctions.UnitTests.csproj" />
+  </Folder>
+</Solution>

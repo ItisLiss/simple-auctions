@@ -1,0 +1,7 @@
+# Normalisera radslut i repot (LF) oavsett operativsystem.
+* text=auto
+
+# Windows-specifika filer behåller CRLF.
+*.sln text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
