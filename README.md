@@ -203,6 +203,15 @@ Ansvarsområdena står i [docs/testplan.md](docs/testplan.md), avsnitt 6. Alla h
 - **Docker och deploy:** Dockerfile för API:et, databasimage och `docker compose`, `deploy.yml` med `test`, `deploy`, `migrate` och `render`, tabellerna i `user11` och API:et på Render.
 - **Tester:** manuella tester i Postman och curl, utforskande tester efter schemaändringar och alla pipelinekörningar. Allt loggat i [docs/testlogg/Kim-testlogg.md](docs/testlogg/Kim-testlogg.md).
 
+### Daria
+
+- **Status (S1–S5):** `AuctionStatusRules.GetStatus`, som räknar ut statusen från starttid, sluttid och avbrott. "Nu" skickas in, så att gränsen exakt vid sluttiden kan testas. TDD.
+- **Budregler (B2–B8):** `BidRules` för pågående auktion, säljaren får inte buda, startpris, minsta höjning 10 kr och att ledaren inte får höja sitt eget bud. TDD, och kopplade till API:et i `BidRepository` med 403 och 409.
+- **Maxbeloppet (B4):** högst 10 000 000 kr, efter Lisettes fynd i L113. TDD med röd, grön och refaktor.
+- **Vinnare och pris (V1–V5):** `WinnerRules` för vinnare, slutpris och `GetCurrentPrice`, som används både i listan och i detaljvyn.
+- **Tester:** utforskande tester i Postman av startkoden (D01–D15), enhetstester, API-tester i `BidTests` och regressionstester (D37–D43). Allt loggat i [docs/testlogg/Daria-testlogg.md](docs/testlogg/Daria-testlogg.md).
+- **Dokumentation:** [docs/testplan.md](docs/testplan.md).
+
 ## Avgränsning
 
 Sessionsinloggningen följer kursens pedagogiska exempel med `HttpContext.Session`. Lösenord hashats med ASP.NET Cores `PasswordHasher`, och hash returneras aldrig till klienten. Sessioner finns i processens minne, försvinner vid omstart och delas inte mellan instanser. Produktionsläge kräver HTTPS för cookien. Produktionsautentisering, sessionsrotation, CSRF-skydd och inloggningsbegränsning behöver behandlas före verklig användning. 
