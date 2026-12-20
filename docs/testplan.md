@@ -71,8 +71,6 @@ Varje regel går att följa från regel till test till logg. Exempel:
 | Risk | Varför | Vad vi gör |
 | --- | --- | --- |
 | Tom eller fel JSON ger 500 i stället för 400 | Felet finns i hela API:et (D01, D09) | Inte rättat. Tas upp som känd brist. |
-| Maxbeloppet i B4 (10 000 000 kr) kontrolleras inte | `BidRules.Validate` kontrollerar bara att beloppet är större än 0 och har högst två decimaler. Ett bud på 20 000 000 kr gav 201 (L113) | Inte rättat. Tas upp som känd brist. |
-| Mycket stora bud kan ge 500 i stället för 400 (B4) | Kolumnen `amount` är `DECIMAL(12,2)`. Ett belopp över 9 999 999 999,99 ger troligen ett databasfel. Hänger ihop med att maxbeloppet inte kontrolleras | Inte testat. Försvinner när maxbeloppet kontrolleras. |
 | Två bud samtidigt kan båda godkännas (B10) | Kontroll och insättning sker inte i en transaktion | Inte rättat. Svårt att testa manuellt. |
 | Seed har en admin med känt lösenord | Lösenordet syns på GitHub | Seed körs inte i produktion. |
 | Sessioner sparas i minnet | Alla loggas ut när API:et startas om | Accepterat för det här projektet. |
@@ -82,3 +80,30 @@ Varje regel går att följa från regel till test till logg. Exempel:
 | MySQL 8.0 är utfasad | Skolans server kör 8.0, som inte längre får uppdateringar | Vi följer servern, och CI kör samma version (#53). |
 | API-testerna beror på seed-datan | De återställer inte databasen, och testet som ger 201 lägger till auktioner | Testdata har prefixet `API-test:`. |
 | Deployen beror på skolans server | Svarar den inte blir `migrate` röd | Provkör med Run workflow i god tid före demon. |
+
+## 9. Avvikelser
+En avvikelse är när API:et inte gör det som `auktionsregler.md` säger. Tabellen samlar avvikelserna från testloggarna. Hela beskrivningen finns på loggraden i kolumnen "Hittad i", och omtestet visar att rättningen fungerar.
+
+| Id | Regel | Avvikelse | Hittad i | Status | Omtest |
+| --- | --- | --- | --- | --- | --- |
+| AV1 | Alla | Tom eller ogiltig JSON ger 500 i stället för 400 | D01, D09, D11 | Kvar, se avsnitt 8 | – |
+| AV2 | B4 | Bud på 0 kr och negativa belopp sparas (201) | D04, D05, K01, K02 | Rättad i #7 | D16, D17 |
+| AV3 | B3 | Säljaren kan buda på sin egen auktion (201) | D02 | Rättad i #40 | D37 |
+| AV4 | B2, S4, V1 | Bud efter sluttiden sparas och kan bli vinnande bud | D14, D15 | Rättad i #40 | D38 |
+| AV5 | B6, B7 | Bud som är lägre än, lika med eller för lite över högsta budet godkänns | D07, D13, D24, D25 | Rättad i #40 | D39 |
+| AV6 | B8 | Den som leder kan höja sitt eget bud | D22 | Rättad i #40 | D41 |
+| AV7 | B8 | Felmeddelandet var kortare än texten i reglerna | D35 | Rättad i #42 | Enhetstesterna |
+| AV8 | U1, U8 | Registrering ger 500 efter det nya schemat, eftersom `username` inte sparas | K16 | Rättad i #29 | K21 |
+| AV9 | A3 | Startpris under 25 kr sparas, eftersom endpointen inte använder regeln | L43 | Rättad | L44 |
+| AV10 | A2 | Auktion utan beskrivning ger 500 i stället för 400 | L49 | Rättad | L53 |
+| AV11 | A6 | Kategori som inte finns ger 500 i stället för 400 | L50 | Rättad | L54 |
+| AV12 | F2, F4–F7 | Listan ignorerar filter och sortering. Ogiltig status ger 200 med alla auktioner | L61, L62 | Rättad | L63, L64 |
+| AV13 | A4, A5 | Tiderna kontrolleras inte: 5 minuter, 60 dagar, starttid i går och sluttid före starttid sparas | L74–L77 | Rättad | L79–L82 |
+| AV14 | A1 | Fel namn ger ett gemensamt meddelande om namn och sluttid, så det går inte att se vad som är fel | L100, L101 | Rättad | L104, L105 |
+| AV15 | B4 | Maxbeloppet 10 000 000 kr kontrolleras inte. Ett bud på 20 000 000 kr sparas | L113 | Rättad i #83 | D44, L116 |
+| AV16 | B10 | Två samtidiga bud kan båda godkännas, eftersom kontroll och insättning inte sker i en transaktion | Genomläsning av koden, `auktionsregler.md` avsnitt 11 | Kvar, se avsnitt 8 | – |
+
+Följande underkända rader i loggarna räknas inte som avvikelser:
+- **Fel i miljön eller testuppställningen:** L03, L07, L12, L13, L24 och L40. Felet låg i konton, kommandon, konfiguration eller samtidiga tester, inte i API:ets regler. Felen är rättade och omtestade i loggen.
+- **Nuläget före TDD:** L91–L94. Endpointen fanns inte än, så de röda resultaten var väntade. Omtest i L96–L99.
+- **Fel i förväntan:** D08. Maxbeloppet 25 kr var inte bestämt av gruppen (se avsnitt 3).
